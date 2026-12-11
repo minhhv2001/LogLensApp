@@ -1,0 +1,43 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'vn.loglens.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'vn.loglens.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 7
+        versionName '2.4.1-LogLensApp'
+        testInstrumentationRunner project.hasProperty('apiContractTest') ? 'vn.loglens.app.ApiContractTestRunner'
+                : project.hasProperty('serverFlowTest') ? 'vn.loglens.app.ServerFlowTestRunner' : 'vn.loglens.app.FlowTestRunner'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { abortOnError true }
+    if (project.hasProperty('enableFcm')) {
+        sourceSets.main.java.srcDir 'src/fcm/java'
+        sourceSets.main.assets.srcDir 'src/fcm/assets'
+        sourceSets.debug.manifest.srcFile 'src/fcm/AndroidManifest.xml'
+        sourceSets.release.manifest.srcFile 'src/fcm/AndroidManifest.xml'
+    }
+}
+
+// The default build needs only the SDK; Firebase is opt-in for backend integration.
+if (project.hasProperty('enableFcm')) {
+    dependencies {
+        // Pinned to the SDK line verified with this project's compileSdk 35.
+        //noinspection GradleDependency
+        implementation 'com.google.firebase:firebase-messaging:24.1.2'
+    }
+}

@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.LogLensApp" parent="Theme.LogLensApp.Base">
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:navigationBarColor">@color/surface</item>
+    </style>
+</resources>

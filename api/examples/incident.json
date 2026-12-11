@@ -1,0 +1,32 @@
+{
+  "id": "INC-HRM-001",
+  "project": "HRM",
+  "service": "hrm-api",
+  "environment": "Test",
+  "owner": "Dev HRM",
+  "status": "Mới",
+  "source": "Server nhận exception",
+  "simulated": true,
+  "codeAuthor": "Dev minh họa",
+  "codeAuthorSource": "PRODUCER",
+  "sourceHost": "hrm-test-01",
+  "release": "v1.0.0",
+  "firstSeen": 1796954400000,
+  "lastSeen": 1796954402000,
+  "updatedAt": 1796954403000,
+  "lastOccurredAt": 1796954400000,
+  "lastReceivedAt": 1796954402000,
+  "lastEventAt": 1796954400000,
+  "analysisDurationMs": 1000,
+  "occurrences": 1,
+  "occurrenceTimes": [1796954400000],
+  "log": "java.lang.NullPointerException: employee is null\n at vn.hrm.EmployeeService.save(EmployeeService.java:128)",
+  "analysis": {
+    "summary": "Đối tượng employee chưa được khởi tạo khi lưu hồ sơ.",
+    "cause": "Có thể request thiếu dữ liệu hoặc truy vấn không tìm thấy nhân viên; cần đối chiếu source.",
+    "steps": ["Đối chiếu request theo trace ID", "Kiểm tra employee trước khi gọi save"]
+  },
+  "diagnosisEngine": "AI backend",
+  "diagnosisNote": "Giả thuyết cần Dev xác minh.",
+  "activity": []
+}

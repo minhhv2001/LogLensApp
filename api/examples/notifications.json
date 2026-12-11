@@ -1,0 +1,11 @@
+{
+  "notifications": [{
+    "id": "NOTI-HRM-001",
+    "incidentId": "INC-HRM-001",
+    "recipient": "Dev HRM",
+    "body": "HRM · NullPointerException tại EmployeeService.save:128. Mở chi tiết để xem chẩn đoán.",
+    "createdAt": 1796954403000,
+    "read": false
+  }],
+  "nextCursor": null
+}

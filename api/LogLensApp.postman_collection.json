@@ -1,0 +1,497 @@
+{
+  "info": {
+    "name": "LogLensApp API contract 1.0",
+    "description": "Backend handoff. Replace variables locally. Never commit real credentials. Optional modules need implementation in the new server.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8787",
+      "type": "string"
+    },
+    {
+      "key": "devToken",
+      "value": "demo-dev-key",
+      "type": "string"
+    },
+    {
+      "key": "ingestKey",
+      "value": "demo-ingest-key",
+      "type": "string"
+    },
+    {
+      "key": "incidentId",
+      "value": "INC-HRM-001",
+      "type": "string"
+    },
+    {
+      "key": "notificationId",
+      "value": "NOTI-HRM-001",
+      "type": "string"
+    },
+    {
+      "key": "installationId",
+      "value": "REPLACE_INSTALLATION_ID",
+      "type": "string"
+    },
+    {
+      "key": "fcmToken",
+      "value": "REPLACE_DEVICE_TOKEN",
+      "type": "string"
+    },
+    {
+      "key": "noteId",
+      "value": "note-example-001",
+      "type": "string"
+    },
+    {
+      "key": "eventId",
+      "value": "event-example-001",
+      "type": "string"
+    },
+    {
+      "key": "cursor",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Health",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{devToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/health"
+      }
+    },
+    {
+      "name": "02 Projects (optional module)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{devToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/projects?limit=100"
+      }
+    },
+    {
+      "name": "03 Incidents first page",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{devToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/incidents?limit=100"
+      }
+    },
+    {
+      "name": "04 Incidents next page",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{devToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/incidents?limit=100&cursor={{cursor}}"
+      }
+    },
+    {
+      "name": "05 Incident detail",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{devToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/incidents/{{incidentId}}"
+      }
+    },
+    {
+      "name": "06 Receive incident / assign team",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json; charset=utf-8"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{devToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/incidents/{{incidentId}}/status",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"Đang xử lý\",\n  \"owner\": \"Dev HRM\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "07 Complete incident",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json; charset=utf-8"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{devToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/incidents/{{incidentId}}/status",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"Đã xử lý\",\n  \"owner\": \"Dev HRM\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "08 Add note (reuse noteId on retry)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json; charset=utf-8"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{devToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/incidents/{{incidentId}}/notes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"noteId\": \"{{noteId}}\",\n  \"actor\": \"Dev minh họa\",\n  \"text\": \"Đã đối chiếu source và kiểm tra dữ liệu đầu vào.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "09 Notification inbox (optional module)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{devToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/notifications?limit=100"
+      }
+    },
+    {
+      "name": "10 Mark notification read",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json; charset=utf-8"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{devToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/notifications/{{notificationId}}/read",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"read\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "11 Register FCM device (optional module)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json; charset=utf-8"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{devToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/devices",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"installationId\": \"{{installationId}}\",\n  \"token\": \"{{fcmToken}}\",\n  \"platform\": \"android\",\n  \"provider\": \"fcm\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "12 Unregister device",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{devToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/devices/{{installationId}}"
+      }
+    },
+    {
+      "name": "13 Producer ingest exception",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json; charset=utf-8"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{ingestKey}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"project\": \"HRM\",\n  \"service\": \"hrm-api\",\n  \"environment\": \"Test\",\n  \"codeAuthor\": \"Dev minh họa\",\n  \"sourceHost\": \"hrm-test-01\",\n  \"release\": \"v1.0.0\",\n  \"occurredAt\": \"{{$isoTimestamp}}\",\n  \"simulated\": true,\n  \"log\": \"java.lang.NullPointerException: employee is null\\n at vn.hrm.EmployeeService.save(EmployeeService.java:128)\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "14 Producer event job",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{ingestKey}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/events/{{eventId}}"
+      }
+    },
+    {
+      "name": "15 Controlled demo exception (optional)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json; charset=utf-8"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{devToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/demo/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"kind\": \"null\",\n  \"project\": \"HRM\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

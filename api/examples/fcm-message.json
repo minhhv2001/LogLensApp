@@ -1,0 +1,11 @@
+{
+  "message": {
+    "token": "REPLACE_WITH_DEVICE_TOKEN_FROM_DEVICE_REGISTRATION",
+    "data": {
+      "type": "incident.created",
+      "eventId": "PUSH-HRM-001",
+      "incidentId": "INC-HRM-001"
+    },
+    "android": {"priority":"high","ttl":"3600s"}
+  }
+}

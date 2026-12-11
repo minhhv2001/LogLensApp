@@ -1,0 +1,20 @@
+{
+  "LogLensApp-Demo.apk": {
+    "path": "apk/LogLensApp-Demo.apk",
+    "bytes": 139448,
+    "sha256": "05ac2be94025db5cd19e13fe54bd7920fa56355a23e6cff19216429bf13198ee"
+  },
+  "LogLensApp-FCM-Integration.apk": {
+    "path": "apk/LogLensApp-FCM-Integration.apk",
+    "bytes": 2661990,
+    "sha256": "0eb20b46c91024ca1cb322979f9a3689b132b955d2eb15d81831444e51d022c4"
+  },
+  "MShop-Demo.apk": {
+    "bytes": 896045,
+    "sha256": "0d5de79ba97ddf75dd69d25241aa6afc2a5bd54d81384e69effc315e7c551f15"
+  },
+  "gradle-wrapper.jar": {
+    "bytes": 43583,
+    "sha256": "2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046"
+  }
+}

@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">LogLensApp</string>
+    <string name="use_server_inbox">Dùng API hộp thư thông báo</string>
+    <string name="use_server_projects">Dùng API danh mục dự án</string>
+    <string name="chart_selection">%1$s → %2$s\n%3$d lượt lỗi</string>
+    <string name="demo_notice">Demo server + Android • Luôn hiển thị nguồn chẩn đoán</string>
+</resources>

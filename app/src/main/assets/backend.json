@@ -1,0 +1,23 @@
+{
+  "contractVersion": "1.0",
+  "baseUrl": "http://10.0.2.2:8787",
+  "demoToken": "demo-dev-key",
+  "connectTimeoutMs": 6000,
+  "readTimeoutMs": 12000,
+  "pollSeconds": 5,
+  "pageSize": 100,
+  "maxPages": 50,
+  "endpoints": {
+    "health": "/api/health",
+    "projects": "/api/projects",
+    "incidents": "/api/incidents",
+    "incident": "/api/incidents/{id}",
+    "status": "/api/incidents/{id}/status",
+    "notes": "/api/incidents/{id}/notes",
+    "notifications": "/api/notifications",
+    "notificationRead": "/api/notifications/{id}/read",
+    "devices": "/api/devices",
+    "device": "/api/devices/{id}",
+    "demoEvents": "/api/demo/events"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "eventId": "HRM-example-event-001",
+  "project": "HRM",
+  "service": "hrm-api",
+  "environment": "Test",
+  "codeAuthor": "Dev minh họa",
+  "sourceHost": "hrm-test-01",
+  "release": "v1.0.0",
+  "occurredAt": "2026-12-11T09:00:00+07:00",
+  "simulated": true,
+  "log": "java.lang.NullPointerException: employee is null\n at vn.hrm.EmployeeService.save(EmployeeService.java:128)"
+}

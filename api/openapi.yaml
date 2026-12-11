@@ -1,0 +1,317 @@
+openapi: 3.0.3
+info:
+  title: LogLensApp backend contract
+  version: 1.0.0
+  description: Mobile integration contract. All response timestamps are integer epoch milliseconds. Optional modules are projects, notifications and devices.
+servers:
+  - url: http://localhost:8787
+  - url: https://REPLACE_BACKEND_HOST/loglens
+security:
+  - devBearer: []
+paths:
+  /api/health:
+    get:
+      operationId: health
+      responses:
+        '200':
+          description: Healthy and authorized
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {type: string, enum: [ok]}
+  /api/projects:
+    get:
+      operationId: projects
+      parameters:
+        - {$ref: '#/components/parameters/limit'}
+        - {$ref: '#/components/parameters/cursor'}
+      responses:
+        '200':
+          description: Project names; optional module
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [projects]
+                properties:
+                  projects: {type: array, items: {type: string}, example: [HRM, KPI, AOM, EAM, GPG, TOPUP, FINANCEL, HOLA FOOD]}
+                  nextCursor: {$ref: '#/components/schemas/Cursor'}
+  /api/incidents:
+    get:
+      operationId: incidents
+      parameters:
+        - {$ref: '#/components/parameters/limit'}
+        - {$ref: '#/components/parameters/cursor'}
+        - {name: project, in: query, schema: {type: string}}
+        - {name: from, in: query, schema: {type: integer, format: int64}}
+        - {name: to, in: query, schema: {type: integer, format: int64}}
+      responses:
+        '200':
+          description: Authorized incidents; stable cursor snapshot, IDs unique across pages
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [incidents]
+                properties:
+                  incidents: {type: array, items: {$ref: '#/components/schemas/Incident'}}
+                  nextCursor: {$ref: '#/components/schemas/Cursor'}
+  /api/incidents/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/id'}
+    get:
+      operationId: incidentDetail
+      responses:
+        '200': {$ref: '#/components/responses/IncidentResult'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/incidents/{id}/status:
+    parameters:
+      - {$ref: '#/components/parameters/id'}
+    post:
+      operationId: setStatusAndOwner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, owner]
+              properties:
+                status: {$ref: '#/components/schemas/Status'}
+                owner: {type: string, minLength: 1, maxLength: 80}
+      responses:
+        '200': {$ref: '#/components/responses/IncidentResult'}
+  /api/incidents/{id}/notes:
+    parameters:
+      - {$ref: '#/components/parameters/id'}
+    post:
+      operationId: addNote
+      description: Idempotent by noteId. actor is a display label, authorization comes from the bearer token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [noteId, actor, text]
+              properties:
+                noteId: {type: string, maxLength: 100}
+                actor: {type: string, minLength: 1, maxLength: 80}
+                text: {type: string, minLength: 1, maxLength: 2000}
+      responses:
+        '200': {$ref: '#/components/responses/IncidentResult'}
+        '201': {$ref: '#/components/responses/IncidentResult'}
+  /api/notifications:
+    get:
+      operationId: notificationInbox
+      parameters:
+        - {$ref: '#/components/parameters/limit'}
+        - {$ref: '#/components/parameters/cursor'}
+      responses:
+        '200':
+          description: Notifications for the authorized user; optional module
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [notifications]
+                properties:
+                  notifications: {type: array, items: {$ref: '#/components/schemas/Notification'}}
+                  nextCursor: {$ref: '#/components/schemas/Cursor'}
+  /api/notifications/{id}/read:
+    parameters:
+      - {$ref: '#/components/parameters/id'}
+    post:
+      operationId: markNotificationRead
+      description: Idempotent, cannot mark another user's notification.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [read]
+              properties:
+                read: {type: boolean, enum: [true]}
+      responses:
+        '200': {description: JSON acknowledgement, content: {application/json: {schema: {type: object}}}}
+        '204': {description: Confirmed without response body}
+  /api/devices:
+    post:
+      operationId: upsertDevice
+      description: Optional FCM module. Bind token to authenticated user and installationId; repeated registration updates token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [installationId, token, platform, provider]
+              properties:
+                installationId: {type: string}
+                token: {type: string, writeOnly: true}
+                platform: {type: string, enum: [android]}
+                provider: {type: string, enum: [fcm]}
+      responses:
+        '200': {description: JSON acknowledgement, content: {application/json: {schema: {type: object}}}}
+        '201': {description: JSON acknowledgement, content: {application/json: {schema: {type: object}}}}
+        '204': {description: Registered without body}
+  /api/devices/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/id'}
+    delete:
+      operationId: unregisterDevice
+      description: id is installationId. Idempotent; only the authorized user's device.
+      responses:
+        '200': {description: JSON acknowledgement, content: {application/json: {schema: {type: object}}}}
+        '204': {description: Unregistered without body}
+  /api/events:
+    post:
+      operationId: ingestException
+      security: [{ingestBearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/IngestEvent'}
+      responses:
+        '202': {$ref: '#/components/responses/JobResult'}
+        '200': {$ref: '#/components/responses/JobResult'}
+  /api/events/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/id'}
+    get:
+      operationId: eventJob
+      security: [{ingestBearer: []}]
+      responses:
+        '200': {$ref: '#/components/responses/JobResult'}
+  /api/demo/events:
+    post:
+      operationId: controlledDemoEvent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eventId, kind]
+              properties:
+                eventId: {type: string}
+                kind: {type: string, enum: ['null', timeout, pool]}
+                project: {type: string}
+      responses:
+        '202': {$ref: '#/components/responses/JobResult'}
+        '200': {$ref: '#/components/responses/JobResult'}
+        '403': {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    devBearer: {type: http, scheme: bearer, description: Dev access token issued by backend}
+    ingestBearer: {type: http, scheme: bearer, description: Producer credential; never embedded in Android app}
+  parameters:
+    id: {name: id, in: path, required: true, schema: {type: string}}
+    limit: {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 500, default: 100}}
+    cursor: {name: cursor, in: query, schema: {type: string}, description: Opaque cursor; client sends it unchanged}
+  responses:
+    IncidentResult:
+      description: Full incident with latest monotonic updatedAt
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Incident'}
+    JobResult:
+      description: Durable job, accepted before diagnosis. Same eventId is idempotent during retention.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [eventId, status]
+            properties:
+              eventId: {type: string}
+              status: {type: string, enum: [QUEUED, DONE, FAILED]}
+              incidentId: {type: string}
+    Error:
+      description: Failure. Common codes for all endpoints are 400, 401, 403, 404, 409, 429 and 503. Client does not display raw error bodies.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: {type: string}
+  schemas:
+    Cursor: {type: string, nullable: true, description: Missing/null/empty ends pagination}
+    Status: {type: string, enum: [Mới, Đang xử lý, Đã xử lý]}
+    Notification:
+      type: object
+      required: [id, incidentId, recipient, body, createdAt, read]
+      properties:
+        id: {type: string}
+        incidentId: {type: string}
+        recipient: {type: string}
+        body: {type: string}
+        createdAt: {type: integer, format: int64}
+        read: {type: boolean}
+    Incident:
+      type: object
+      required: [id, service, environment, owner, status, firstSeen, lastSeen, updatedAt, occurrences, log]
+      properties:
+        id: {type: string, description: Globally unique UUID-style identifier}
+        project: {type: string, example: HRM}
+        service: {type: string}
+        environment: {type: string, enum: [Test, Production]}
+        owner: {type: string}
+        status: {$ref: '#/components/schemas/Status'}
+        source: {type: string}
+        simulated: {type: boolean}
+        codeAuthor: {type: string, description: Evidence from producer/Git; empty if unknown}
+        codeAuthorSource: {type: string, enum: ['', PRODUCER, MANUAL, DEMO, GIT]}
+        sourceHost: {type: string}
+        release: {type: string}
+        firstSeen: {type: integer, format: int64}
+        lastSeen: {type: integer, format: int64}
+        updatedAt: {type: integer, format: int64, description: Monotonically increases for every mutation}
+        lastOccurredAt: {type: integer, format: int64}
+        lastReceivedAt: {type: integer, format: int64}
+        lastEventAt: {type: integer, format: int64}
+        analysisDurationMs: {type: integer, format: int64}
+        occurrences: {type: integer, minimum: 1}
+        occurrenceTimes: {type: array, maxItems: 256, items: {type: integer, format: int64}}
+        log: {type: string, description: Redacted raw exception/stack trace; required for code evidence}
+        diagnosisEngine: {type: string}
+        diagnosisNote: {type: string}
+        analysis:
+          type: object
+          properties:
+            summary: {type: string}
+            cause: {type: string}
+            steps: {type: array, items: {type: string}}
+        activity:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            required: [id, type, actor, text, at]
+            properties:
+              id: {type: string}
+              type: {type: string, enum: [NOTE, STATUS]}
+              actor: {type: string}
+              text: {type: string}
+              at: {type: integer, format: int64}
+    IngestEvent:
+      type: object
+      required: [eventId, service, environment, log]
+      properties:
+        eventId: {type: string, maxLength: 100}
+        project: {type: string, maxLength: 80}
+        service: {type: string, maxLength: 80}
+        environment: {type: string, enum: [Test, Production]}
+        codeAuthor: {type: string, maxLength: 80}
+        sourceHost: {type: string, maxLength: 160}
+        release: {type: string, maxLength: 100}
+        occurredAt:
+          oneOf:
+            - {type: integer, format: int64}
+            - {type: string, format: date-time}
+        simulated: {type: boolean}
+        log: {type: string, maxLength: 262144}
