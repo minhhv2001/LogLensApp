@@ -17,7 +17,7 @@ public final class PushSupport {
       Class<?> bridge = Class.forName("vn.loglens.app.push.FcmBridge");
       bridge.getMethod("enable", Context.class).invoke(null, c.getApplicationContext());
     } catch (Exception error) {
-      ServerConfig.prefs(c).edit().putBoolean("pushEnabled", false).putString("pushState", available() ? "Kiểm tra firebase-client.json trước khi bật push" : "APK này dùng polling. Build -PenableFcm để ghép push Firebase.").apply();
+      ServerConfig.prefs(c).edit().putBoolean("pushEnabled", false).putString("pushState", available() ? "Thiếu hoặc sai cấu hình Firebase; kiểm tra file cấu hình rồi cài lại app" : "APK này chưa có Firebase. Cần cài bản app đã cấu hình Firebase.").apply();
     }
   }
   public static void token(Context c, String token) {

@@ -63,9 +63,9 @@ import static vn.loglens.app.ui.MonitorUi.*;
 /** Native Android client for LogLens. */
 public final class MainActivity extends Activity {
   private static final int IMPORT_LOG = 40, MAX_LOG_BYTES = 64 * 1024;
-  private static final String[] TABS = {"Tổng quan", "Sự cố", "Phân tích", "Thông báo", "Thống kê"};
+  private static final String[] TABS = {"Tổng quan", "Sự cố", "Phân tích", "Thông báo", "Thống kê", "Cá nhân"};
   private static final int[] ICONS = {R.drawable.ic_dashboard, R.drawable.ic_incident,
-      R.drawable.ic_analyze, R.drawable.ic_bell, R.drawable.ic_chart};
+      R.drawable.ic_analyze, R.drawable.ic_bell, R.drawable.ic_chart, R.drawable.ic_auth_user};
   private MonitorStore store;
   private DashboardPanel dashboard;
   private StatisticsPanel statistics;
@@ -73,6 +73,7 @@ public final class MainActivity extends Activity {
   private IncidentListPanel incidentList;
   private NotificationListPanel notificationList;
   private AccountDialogs accounts;
+  private ProfilePanel profilePanel;
   private String pendingNotificationId, pendingNotificationBase;
   private int detailRequestVersion;
   private LinearLayout header, content, nav;
@@ -83,7 +84,7 @@ public final class MainActivity extends Activity {
   private boolean rawExpanded;
   private String noteDraftFor;
   private LogAnalyzer.Analysis analysis;
-  private boolean updating, activityVisible;
+  private boolean updating, activityVisible, authenticationRedirecting;
   private String sourceFilter = "Tất cả", serviceFilter = "Tất cả", noteActor = "Dev", noteDraft = "", noteId = java.util.UUID.randomUUID().toString();
   private long chartWindow = 24 * IncidentAnalytics.HOUR, listStart, listEnd;
   private String projectFilter = "Tất cả", inputProject = "", inputAuthor = "", demoProject = "HRM";
@@ -103,7 +104,7 @@ public final class MainActivity extends Activity {
         String scope=ServerConfig.notificationScope(MainActivity.this);
         if(!scope.equals(displayedAccountScope)){noteDraftFor=null;noteDraft="";detailId=null;displayedAccountScope=scope;}
         if (!ServerConfig.hasSession(MainActivity.this)) { detailRequestVersion++; detailId = null; }
-        dashboard.invalidate(); statistics.invalidate(); incidentList.invalidate(); notificationList.invalidate();
+        dashboard.invalidate(); statistics.invalidate(); incidentList.invalidate(); notificationList.invalidate(); if(profilePanel!=null)profilePanel.invalidate();
         render(); if(ServerConfig.hasSession(MainActivity.this))refreshInboxQuietly(); return;
       }
       buildHeader(); buildNav();
@@ -122,6 +123,7 @@ public final class MainActivity extends Activity {
 
   @Override public void onCreate(Bundle state) {
     super.onCreate(state);
+    if(!ServerConfig.hasSession(this)){if(state!=null){pendingNotificationId=state.getString("pendingNotificationId");pendingNotificationBase=state.getString("pendingNotificationBase");}showLogin();return;}
     store = new MonitorStore(this); displayedAccountScope=ServerConfig.notificationScope(this);
     if (state != null) {
       tab = state.getInt("tab"); environment = state.getString("environment", "Tất cả");
@@ -170,6 +172,9 @@ public final class MainActivity extends Activity {
         else toast("Thông báo thuộc server khác. Chọn lại server trước khi mở.");
       }
     });
+    profilePanel=new ProfilePanel(this,()->{if(activityVisible&&tab==5&&detailId==null&&content!=null)renderBody();},new ProfilePanel.Actions(){
+      public void password(){accounts.changePassword();}public void verifyEmail(){accounts.verifyEmail();}public void logout(){accounts.logout();}public void settings(){serverSettings();}
+    });
     setContentView(R.layout.activity_main);
     View root = findViewById(R.id.root);
     root.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -192,15 +197,15 @@ public final class MainActivity extends Activity {
   }
 
   @Override protected void onStart() {
-    super.onStart(); activityVisible = true; ServerConfig.prefs(this).registerOnSharedPreferenceChangeListener(syncListener);
+    super.onStart(); if(authenticationRedirecting||store==null)return; activityVisible = true; ServerConfig.prefs(this).registerOnSharedPreferenceChangeListener(syncListener);
     inboxHandler.removeCallbacks(inboxTick);inboxHandler.post(inboxTick);
   }
-  @Override protected void onDestroy() { inboxHandler.removeCallbacks(inboxTick); detailRequestVersion++; if (statistics != null) statistics.close(); if (dashboard != null) dashboard.close(); if (incidentList != null) incidentList.close(); if (notificationList != null) notificationList.close(); super.onDestroy(); }
-  @Override protected void onStop() { activityVisible = false; inboxHandler.removeCallbacks(inboxTick); if (statistics != null) statistics.pause(); if (notificationList != null) notificationList.pause(); if (incidentList != null) incidentList.pause(); if (dashboard != null) dashboard.pause(); ServerConfig.prefs(this).unregisterOnSharedPreferenceChangeListener(syncListener); super.onStop(); }
+  @Override protected void onDestroy() { inboxHandler.removeCallbacks(inboxTick); detailRequestVersion++; if (statistics != null) statistics.close(); if (dashboard != null) dashboard.close(); if (incidentList != null) incidentList.close(); if (notificationList != null) notificationList.close(); if(profilePanel!=null)profilePanel.close(); super.onDestroy(); }
+  @Override protected void onStop() { activityVisible = false; inboxHandler.removeCallbacks(inboxTick); if (statistics != null) statistics.pause(); if (notificationList != null) notificationList.pause(); if (incidentList != null) incidentList.pause(); if (dashboard != null) dashboard.pause(); if(profilePanel!=null)profilePanel.pause(); ServerConfig.prefs(this).unregisterOnSharedPreferenceChangeListener(syncListener); super.onStop(); }
   @Override protected void onResume() {
-    super.onResume(); if (dashboard != null) dashboard.resume(); if (content != null) { store = new MonitorStore(this); render(); }
+    super.onResume(); if(authenticationRedirecting||store==null)return; if(!ServerConfig.hasSession(this)){showLogin();return;} if (dashboard != null) dashboard.resume(); if (content != null) { store = new MonitorStore(this); render(); }
   }
-  @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); consumeNotification(intent); }
+  @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); if(!ServerConfig.hasSession(this)){showLogin();return;} consumeNotification(intent); }
   private void consumeNotification(Intent intent) {
     String id = intent.getStringExtra(IncidentNotifications.EXTRA_INCIDENT); if (id == null) return;
     String base = intent.getStringExtra(IncidentNotifications.EXTRA_SERVER);
@@ -215,7 +220,7 @@ public final class MainActivity extends Activity {
     if (id == null || !id.matches("[A-Za-z0-9_.:-]{1,200}")) { toast("Thông báo thiếu mã lỗi hợp lệ"); return; }
     if (notification) { pendingNotificationId = id; pendingNotificationBase = ServerConfig.url(this); }
     if (notification && !ServerConfig.hasSession(this)) {
-      pendingNotificationId = id; pendingNotificationBase = ServerConfig.url(this); accounts.show(); return;
+      pendingNotificationId = id; pendingNotificationBase = ServerConfig.url(this); showLogin(); return;
     }
     final ServerClient api = new ServerClient(this); toast("Đang tải chi tiết lỗi…");
     // Always load the exact server incident, even if another server/local row has the same cached ID.
@@ -282,9 +287,19 @@ public final class MainActivity extends Activity {
     if (next != 1 && incidentList != null) incidentList.pause();
   }
 
-  private void render() { buildHeader(); buildNav(); renderBody(); }
+  private void showLogin(){
+    if(authenticationRedirecting||isFinishing())return;
+    authenticationRedirecting=true;detailRequestVersion++;
+    View root=findViewById(R.id.root);if(root!=null)root.setVisibility(View.INVISIBLE);
+    Intent login=new Intent(this,LoginActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);LoginActivity.copyNotification(getIntent(),login);
+    if(pendingNotificationId!=null){login.putExtra(IncidentNotifications.EXTRA_INCIDENT,pendingNotificationId);if(pendingNotificationBase!=null)login.putExtra(IncidentNotifications.EXTRA_SERVER,pendingNotificationBase);}
+    startActivity(login);finish();overridePendingTransition(android.R.anim.fade_in,android.R.anim.fade_out);
+  }
+  private void render() { if(!ServerConfig.hasSession(this)){showLogin();return;} if(authenticationRedirecting)return; buildHeader(); buildNav(); renderBody(); }
 
   private void buildHeader() {
+    if(authenticationRedirecting||header==null)return;
+    header.setVisibility(tab==5&&detailId==null?View.GONE:View.VISIBLE);
     header.removeAllViews();
     LinearLayout top = row(this); top.setPadding(dp(this, 20), dp(this, 12), dp(this, 18), dp(this, 12));
     ImageView logo = new ImageView(this); logo.setImageResource(R.drawable.ic_loglens);
@@ -300,38 +315,35 @@ public final class MainActivity extends Activity {
   }
 
   private void buildNav() {
+    if(authenticationRedirecting||nav==null)return;
     nav.removeAllViews();
-    for (int n : new int[]{0, 1, 4, 3}) {
-      final int next = n; LinearLayout item = column(this); item.setGravity(Gravity.CENTER);
-      item.setOnClickListener(v -> switchTab(next)); item.setContentDescription(TABS[n]); item.setFocusable(true);
-      ImageView icon = new ImageView(this); icon.setImageResource(ICONS[n]);
-      icon.setColorFilter(tab == n ? BRAND : MUTED); item.addView(icon, lp(this, 23, 23)); gap(item, 5);
-      long unread = ServerConfig.hasSession(this) ? ServerConfig.unreadNotifications(this) : 0;
-      String title = TABS[n] + (n == 3 && unread > 0 ? " · " + unread : "");
-      TextView caption = text(this, title, 10, tab == n ? BRAND : MUTED, tab == n);
-      caption.setGravity(Gravity.CENTER); item.addView(caption);
-      nav.addView(item, new LinearLayout.LayoutParams(0, -1, 1));
+    for (int n : new int[]{0, 1, 4, 3, 5}) {
+      final int next=n;LinearLayout item=column(this);item.setGravity(Gravity.CENTER);item.setOnClickListener(v->switchTab(next));item.setFocusable(true);
+      long unread=n==3&&ServerConfig.hasSession(this)?ServerConfig.unreadNotifications(this):0;
+      item.setContentDescription(TABS[n]+(unread>0?", "+unread+" thông báo chưa đọc":""));
+      android.widget.FrameLayout picture=new android.widget.FrameLayout(this);picture.setClipChildren(false);
+      ImageView icon=new ImageView(this);icon.setImageResource(ICONS[n]);icon.setColorFilter(tab==n?BRAND:MUTED);
+      picture.addView(icon,new android.widget.FrameLayout.LayoutParams(dp(this,23),dp(this,23),Gravity.CENTER));
+      if(unread>0){TextView badge=text(this,unread>99?"99+":Long.toString(unread),8,WHITE,true);badge.setGravity(Gravity.CENTER);badge.setMinWidth(dp(this,16));badge.setPadding(dp(this,3),0,dp(this,3),0);round(badge,RED,8,false);android.widget.FrameLayout.LayoutParams count=new android.widget.FrameLayout.LayoutParams(-2,dp(this,16),Gravity.TOP|Gravity.END);count.rightMargin=-dp(this,4);count.topMargin=-dp(this,2);picture.addView(badge,count);}
+      item.addView(picture,lp(this,35,28));gap(item,4);
+      TextView caption=text(this,TABS[n],10,tab==n?BRAND:MUTED,tab==n);caption.setGravity(Gravity.CENTER);caption.setSingleLine(true);item.addView(caption);
+      nav.addView(item,new LinearLayout.LayoutParams(0,-1,1));
     }
   }
 
   private void renderBody() {
+    if(profilePanel!=null&&(tab!=5||detailId!=null))profilePanel.pause();
     if (statistics != null && (tab != 4 || detailId != null)) statistics.pause();
     if (notificationList != null && (tab != 3 || detailId != null)) notificationList.pause();
     content.removeAllViews(); content.setPadding(dp(this, 18), dp(this, 20), dp(this, 18), dp(this, 26));
-    if (!ServerConfig.hasSession(this)) {
-      if (dashboard != null) dashboard.pause(); if (statistics != null) statistics.pause();
-      if (incidentList != null) incidentList.pause(); if (notificationList != null) notificationList.pause();
-      detailId = null;
-      title("LOGLENS", "Đăng nhập Dev", "Đăng nhập tài khoản được cấp để xem tổng quan, sự cố, thông báo và thống kê.");
-      content.addView(button(this, "Đăng nhập / Quên mật khẩu", true, () -> accounts.show())); gap(content, 12);
-      content.addView(button(this, "Cấu hình server", false, this::serverSettings)); return;
-    }
+    if (!ServerConfig.hasSession(this)) { showLogin(); return; }
     if (detailId != null) { detail(); return; }
     switch (tab) {
       case 0: overview(); break;
       case 1: incidents(); break;
       case 2: analyzeScreen(); break;
       case 4: insights(); break;
+      case 5: profilePanel.render(content); break;
       default: alerts(); break;
     }
   }
@@ -678,6 +690,7 @@ public final class MainActivity extends Activity {
   }
   @Override protected void onActivityResult(int request, int result, Intent data) {
     super.onActivityResult(request, result, data);
+    if(profilePanel!=null&&profilePanel.onActivityResult(request,result,data))return;
     if (request != IMPORT_LOG || result != RESULT_OK || data == null || data.getData() == null) return;
     Uri uri = data.getData();
     new Thread(() -> {
@@ -701,7 +714,6 @@ public final class MainActivity extends Activity {
 
   private void alerts() {
     title("DEV NOTIFICATIONS", "Thông báo", "Danh sách lỗi gửi đến bạn, có log gốc và kết quả AI khi sẵn sàng.");
-    content.addView(button(this, ServerConfig.hasSession(this) ? "Tài khoản · " + ServerConfig.profile(this).optString("name", "Dev") : "Đăng nhập Dev", true, () -> accounts.show())); gap(content, 12);
     if (ServerConfig.hasSession(this)) {
       LinearLayout inbox = column(this); content.addView(inbox); notificationList.render(inbox);
     } else {
@@ -741,7 +753,7 @@ public final class MainActivity extends Activity {
     org.json.JSONObject profile = ServerConfig.profile(this);
     return "ADMIN".equals(profile.optString("role")) || !incident.assignedDeveloperId.isEmpty() && incident.assignedDeveloperId.equals(profile.optString("id"));
   }
-  private void invalidateIncidentViews() { incidentList.invalidate(); dashboard.invalidate(); statistics.invalidate(); }
+  private void invalidateIncidentViews() { incidentList.invalidate(); dashboard.invalidate(); statistics.invalidate(); if(profilePanel!=null)profilePanel.invalidate(); }
   private void updateIncident(Incident incident, String status, String owner) {
     if (updating) { toast("Đang cập nhật server…"); return; }
     final ServerClient api = new ServerClient(this); updating = true; hideKeyboard();
@@ -800,7 +812,7 @@ public final class MainActivity extends Activity {
       else startMonitoring();
     })); gap(c, 9); c.addView(button(this, "Đồng bộ ngay", false, this::syncOnce)); gap(c, 12);
     c.addView(text(this, "Push Firebase (FCM)", 15, INK, true)); gap(c, 6);
-    c.addView(muted(this, ServerConfig.prefs(this).getString("pushState", PushSupport.available() ? "Đã có SDK; chờ cấu hình Firebase và backend đăng ký thiết bị" : "Bản polling. Code FCM có sẵn; bật bằng -PenableFcm sau khi ghép Firebase."))); gap(c, 9);
+    c.addView(muted(this, ServerConfig.prefs(this).getString("pushState", PushSupport.available() ? "Đã có SDK; chờ cấu hình Firebase và backend đăng ký thiết bị" : "Bản app này chưa có Firebase; cần cài bản đã cấu hình để nhận push."))); gap(c, 9);
     c.addView(button(this, ServerConfig.prefs(this).getBoolean("pushEnabled", false) ? "Tắt push FCM" : "Bật / đăng ký push FCM", false, () -> {
       if (ServerConfig.prefs(this).getBoolean("pushEnabled", false)) PushSupport.disable(this);
       else if (!IncidentNotifications.allowed(this)) {

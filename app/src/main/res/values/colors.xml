@@ -4,4 +4,7 @@
     <color name="surface">#FFFFFF</color>
     <color name="canvas">#F5F7FB</color>
     <color name="line">#E6EBF2</color>
+    <color name="auth_surface">#FBFAFF</color>
+    <color name="auth_muted">#77748B</color>
+    <color name="auth_hint">#AAA7B9</color>
 </resources>

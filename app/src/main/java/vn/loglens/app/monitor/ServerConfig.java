@@ -77,6 +77,10 @@ public final class ServerConfig {
     if(!previous.isEmpty()&&!previous.equals(developer.getString("id"))){c.stopService(new android.content.Intent(c,ServerSyncService.class));c.getSystemService(android.app.NotificationManager.class).cancelAll();prefs(c).edit().remove("registeredToken").remove("registeredBase").remove("pushSeen").putBoolean("running",false).apply();}
     save(c,url(c),token);prefs(c).edit().putString("developerProfile",developer.toString()).putLong("authExpiresAt",expires).putBoolean("serverInbox",true).putLong("authRevision",System.nanoTime()).apply();
   }
+  public static synchronized void updateProfile(Context c,org.json.JSONObject profile) throws org.json.JSONException {
+    if(!hasSession(c)||!profile(c).getString("id").equals(profile.getString("id")))throw new org.json.JSONException("Hồ sơ không khớp tài khoản đăng nhập");
+    prefs(c).edit().putString("developerProfile",profile.toString()).apply();
+  }
   public static synchronized void expireSession(Context c,String expectedBase,String expectedToken) {
     if(!url(c).equals(expectedBase)||!key(c).equals(expectedToken)||prefs(c).getLong("authExpiresAt",0)==0)return;
     c.stopService(new android.content.Intent(c,ServerSyncService.class));
@@ -90,6 +94,7 @@ public final class ServerConfig {
   public static synchronized String[] snapshot(Context c) { return new String[]{url(c), key(c)}; }
   public static synchronized void save(Context c, String url, String key) {
     if (key.contains("\n") || key.contains("\r")) throw new IllegalArgumentException("Nhập Bearer token hợp lệ của server");
+    if (!url(c).equals(validateUrl(url))) RememberedLogin.clear(c);
     if (!url(c).equals(validateUrl(url))) prefs(c).edit().remove("projectsCache").remove("projectsFetchedAt").putBoolean("pushEnabled", false).putString("pushState", "Cấu hình server đã đổi; bật lại push để đăng ký với server mới").apply();
     if (!key(c).equals(key.trim()) || !url(c).equals(validateUrl(url))) prefs(c).edit().remove("registeredToken").remove("developerProfile").remove("authExpiresAt").apply();
     prefs(c).edit().putBoolean("configured", true).putString("url", validateUrl(url)).putString("key", key.trim()).apply();

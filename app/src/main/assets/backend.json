@@ -31,7 +31,9 @@
     "passwordForgot": "/auth/password/forgot",
     "passwordReset": "/auth/password/reset",
     "statistics": "/statistics",
-    "notificationChanges": "/notifications/changes"
+    "notificationChanges": "/notifications/changes",
+    "profile": "/developers/me",
+    "profileAvatar": "/developers/me/avatar"
   },
   "autoConnect": true
 }

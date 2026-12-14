@@ -3,4 +3,26 @@
     <string name="use_server_inbox">Dùng API hộp thư thông báo</string>
     <string name="use_server_projects">Dùng API danh mục dự án</string>
     <string name="local_backend_url" translatable="false">http://localhost:1703/loglens/api/v1</string>
+    <string name="auth_brand_caption">Giám sát exception tập trung</string>
+    <string name="auth_sign_in">Đăng nhập</string>
+    <string name="auth_login_caption">Chào mừng trở lại. Đăng nhập để tiếp tục.</string>
+    <string name="auth_username">Tài khoản</string>
+    <string name="auth_username_hint">Nhập tên đăng nhập</string>
+    <string name="auth_password">Mật khẩu</string>
+    <string name="auth_password_hint">Nhập mật khẩu</string>
+    <string name="auth_forgot_password">Quên mật khẩu?</string>
+    <string name="auth_show_password">Hiện mật khẩu</string>
+    <string name="auth_hide_password">Ẩn mật khẩu</string>
+    <string name="auth_account_caption">Tài khoản được cấp bởi quản trị viên</string>
+    <string name="auth_logging_in">Đang đăng nhập…</string>
+    <string name="auth_starting">Đang khởi động…</string>
+    <string name="auth_username_required">Nhập tên đăng nhập</string>
+    <string name="auth_password_required">Nhập mật khẩu</string>
+    <string name="auth_connection_failed">Chưa kết nối được server. Kiểm tra kết nối và thử lại.</string>
+    <string name="auth_login_failed">Chưa đăng nhập được. Vui lòng thử lại.</string>
+    <string name="auth_session_invalid">Server trả về phiên đăng nhập chưa hợp lệ.</string>
+    <string name="auth_session_changed">Cấu hình đăng nhập đã thay đổi. Vui lòng thử lại.</string>
+    <string name="auth_remember_password">Lưu mật khẩu</string>
+    <string name="auth_remember_failed">Đăng nhập thành công, nhưng chưa lưu được lựa chọn ghi nhớ.</string>
+    <string name="auth_forget_failed">Chưa xóa được thông tin đã lưu. Vui lòng thử lại.</string>
 </resources>

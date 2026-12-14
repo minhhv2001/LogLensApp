@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.LogLensApp.Splash" parent="Theme.LogLensApp.Auth">
+        <item name="android:windowBackground">@drawable/bg_splash_starting</item>
+        <item name="android:windowSplashScreenBackground">@color/auth_surface</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/auth_surface</item>
+    </style>
+</resources>

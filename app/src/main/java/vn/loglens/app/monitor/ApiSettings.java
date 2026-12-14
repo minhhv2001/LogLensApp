@@ -17,6 +17,8 @@ public final class ApiSettings {
     String[] paths = {"/dashboard","/","/projects","/incidents","/incidents/{id}","/incidents/{id}/status","/incidents/{id}/notes",
         "/notifications","/notifications/{id}/read","/notifications/read-all","/notifications/incident/{id}/read","/devices","/devices/{id}","/demo/events"};
     for (int n = 0; n < keys.length; n++) endpoints.put(keys[n], paths[n]);
+    endpoints.put("profile","/developers/me");
+    endpoints.put("profileAvatar","/developers/me/avatar");
     endpoints.put("statistics","/statistics");
     endpoints.put("notificationChanges","/notifications/changes");
     String[] authKeys={"login","me","logout","passwordCode","passwordChange","emailCode","emailVerify","passwordForgot","passwordReset"};

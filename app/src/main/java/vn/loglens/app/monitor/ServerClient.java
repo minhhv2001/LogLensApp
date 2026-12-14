@@ -236,6 +236,9 @@ public final class ServerClient {
     return request("POST",settings.path(endpoint),body,200,202);
   }
   public JSONObject me() throws Exception {return request("GET",settings.path("me"),null,200);}
+  public JSONObject developerProfile() throws Exception {return request("GET",settings.path("profile"),null,200);}
+  public JSONObject updateDeveloperProfile(String name,String phone) throws Exception {return request("PUT",settings.path("profile"),new JSONObject().put("name",name).put("phoneNumber",phone),200);}
+  public JSONObject updateDeveloperAvatar(String image) throws Exception {return request("PUT",settings.path("profileAvatar"),new JSONObject().put("image",image),200);}
   public JSONObject readIncidentNotifications(String incidentId) throws Exception {
     return deviceResponse(request("POST",settings.path("notificationReadIncident",incidentId),new JSONObject().put("read",true),200));
   }

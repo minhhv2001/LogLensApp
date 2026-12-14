@@ -1,4 +1,37 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
 plugins { id 'com.android.application' }
+
+def googleServicesFile = file('google-services.json')
+def customFirebaseFile = file('src/fcm/assets/firebase-client.json')
+def fcmEnabled = project.hasProperty('enableFcm') || googleServicesFile.isFile() || customFirebaseFile.isFile()
+def generatedFirebaseAssets = layout.buildDirectory.dir('generated/firebase/assets')
+def generateFirebaseClient = null
+
+if (googleServicesFile.isFile()) {
+    generateFirebaseClient = tasks.register('generateFirebaseClient') {
+        inputs.file googleServicesFile
+        inputs.property 'androidPackage', 'vn.loglens.app'
+        outputs.dir generatedFirebaseAssets
+        doLast {
+            def config = new JsonSlurper().parse(googleServicesFile, 'UTF-8')
+            def client = config.client?.find {
+                it.client_info?.android_client_info?.package_name == 'vn.loglens.app'
+            }
+            if (!client) throw new GradleException('google-services.json must contain the Android package vn.loglens.app')
+            def values = [applicationId: client.client_info?.mobilesdk_app_id,
+                          apiKey: client.api_key?.find { it.current_key }?.current_key,
+                          senderId: config.project_info?.project_number?.toString(),
+                          projectId: config.project_info?.project_id]
+            if (values.any { key, value -> !value?.toString()?.trim() })
+                throw new GradleException('google-services.json is missing required Firebase Android fields')
+            def outputDir = generatedFirebaseAssets.get().asFile
+            outputDir.mkdirs()
+            new File(outputDir, 'firebase-client.json').setText(JsonOutput.prettyPrint(JsonOutput.toJson(values)), 'UTF-8')
+        }
+    }
+}
 
 android {
     namespace 'vn.loglens.app'
@@ -8,8 +41,8 @@ android {
         applicationId 'vn.loglens.app'
         minSdk 26
         targetSdk 35
-        versionCode 8
-        versionName '2.5.0'
+        versionCode 12
+        versionName '2.7.0'
         testInstrumentationRunner project.hasProperty('dashboardTest') ? 'vn.loglens.app.DashboardTestRunner'
                 : project.hasProperty('apiContractTest') ? 'vn.loglens.app.ApiContractTestRunner'
                 : project.hasProperty('serverFlowTest') ? 'vn.loglens.app.ServerFlowTestRunner' : 'vn.loglens.app.FlowTestRunner'
@@ -26,16 +59,21 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     lint { abortOnError true }
-    if (project.hasProperty('enableFcm')) {
+    if (fcmEnabled) {
         sourceSets.main.java.srcDir 'src/fcm/java'
-        sourceSets.main.assets.srcDir 'src/fcm/assets'
+        if (googleServicesFile.isFile()) sourceSets.main.assets.srcDir generatedFirebaseAssets
+        else sourceSets.main.assets.srcDir 'src/fcm/assets'
         sourceSets.debug.manifest.srcFile 'src/fcm/AndroidManifest.xml'
         sourceSets.release.manifest.srcFile 'src/fcm/AndroidManifest.xml'
     }
 }
 
-// The default build needs only the SDK; Firebase is opt-in for backend integration.
-if (project.hasProperty('enableFcm')) {
+if (generateFirebaseClient != null) {
+    tasks.named('preBuild').configure { dependsOn generateFirebaseClient }
+}
+
+// Firebase is included automatically when the downloaded Android configuration is present.
+if (fcmEnabled) {
     dependencies {
         // Pinned to the SDK line verified with this project's compileSdk 35.
         //noinspection GradleDependency

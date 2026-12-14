@@ -1,6 +1,7 @@
 package vn.loglens.app.ui;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.app.AlertDialog;
 import android.text.InputFilter;
 import android.text.InputType;
@@ -11,6 +12,7 @@ import android.widget.Toast;
 import org.json.JSONObject;
 import vn.loglens.app.monitor.ServerClient;
 import vn.loglens.app.monitor.ServerConfig;
+import vn.loglens.app.monitor.RememberedLogin;
 import static vn.loglens.app.ui.MonitorUi.*;
 
 /** Account forms only retain the returned session; passwords and OTP are never saved in preferences. */
@@ -54,16 +56,10 @@ final class AccountDialogs {
     },"loglens-account").start();
   }
   private void login(){
-    LinearLayout form=form();form.addView(muted(activity,"Đăng nhập bằng tài khoản Dev được cấp. Mật khẩu khởi tạo là 123456; bạn có thể đổi mật khẩu và xác nhận bằng email."));gap(form,12);
-    EditText username=field(form,"Tên đăng nhập",false),password=field(form,"Mật khẩu",true);
-    AlertDialog dialog=dialog("Đăng nhập PHÂN TÍCH LỖI",form,"Đăng nhập");
-    form.addView(button(activity,"Quên mật khẩu?",false,()->{dialog.dismiss();forgot();}));
-    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
-      String user=username.getText().toString().trim(),pass=password.getText().toString();
-      if(user.isEmpty()){username.setError("Nhập tên đăng nhập");return;}if(pass.isEmpty()){password.setError("Nhập mật khẩu");return;}
-      execute(dialog,api->api.auth("login",new JSONObject().put("username",user).put("password",pass)),true,true,"Đăng nhập thành công",null);
-    });
-    dialog.setOnDismissListener(d->password.setText(""));
+    Intent next=new Intent(activity,LoginActivity.class).putExtra(LoginActivity.EXTRA_REAUTHENTICATE,ServerConfig.hasSession(activity));
+    LoginActivity.copyNotification(activity.getIntent(),next);
+    if(!ServerConfig.hasSession(activity))next.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+    activity.startActivity(next);if(!ServerConfig.hasSession(activity))activity.finish();
   }
   private void profile(){
     JSONObject profile=ServerConfig.profile(activity);
@@ -72,7 +68,7 @@ final class AccountDialogs {
           if(n==0)changePassword();else if(n==1)verifyEmail();else if(n==2)login();else logout();
         }).setNegativeButton("Đóng",null).show();
   }
-  private void changePassword(){
+  void changePassword(){
     LinearLayout form=form();form.addView(muted(activity,"Mã xác nhận gửi đến "+ServerConfig.profile(activity).optString("email","email đã đăng ký")+". Mật khẩu mới: từ 10 ký tự, có chữ hoa, chữ thường và số."));gap(form,10);
     EditText current=field(form,"Mật khẩu hiện tại",true),next=field(form,"Mật khẩu mới",true),confirm=field(form,"Nhập lại mật khẩu mới",true),code=code(form);
     AlertDialog dialog=dialog("Đổi mật khẩu",form,"Đổi mật khẩu");
@@ -81,11 +77,11 @@ final class AccountDialogs {
       String old=current.getText().toString(),password=next.getText().toString(),otp=code.getText().toString();
       if(!password.equals(confirm.getText().toString())){confirm.setError("Mật khẩu nhập lại chưa khớp");return;}
       if(!otp.matches("[0-9]{6}")){code.setError("Nhập mã OTP gồm 6 số từ email");return;}
-      execute(dialog,api->api.auth("passwordChange",new JSONObject().put("currentPassword",old).put("newPassword",password).put("code",otp)),true,true,"Đã đổi mật khẩu và xác thực email",null);
+      execute(dialog,api->api.auth("passwordChange",new JSONObject().put("currentPassword",old).put("newPassword",password).put("code",otp)),true,true,"Đã đổi mật khẩu và xác thực email",()->RememberedLogin.clear(activity));
     });
     dialog.setOnDismissListener(d->{current.setText("");next.setText("");confirm.setText("");code.setText("");});
   }
-  private void verifyEmail(){
+  void verifyEmail(){
     LinearLayout form=form();form.addView(muted(activity,"Email: "+ServerConfig.profile(activity).optString("email")));gap(form,10);EditText code=code(form);
     AlertDialog dialog=dialog("Xác thực email",form,"Xác thực");
     form.addView(button(activity,"Gửi / gửi lại mã OTP",false,()->execute(dialog,api->api.auth("emailCode",null),false,false,"Đã gửi mã xác thực email",null)));
@@ -93,7 +89,7 @@ final class AccountDialogs {
       execute(dialog,api->api.auth("emailVerify",new JSONObject().put("code",otp)),true,true,"Đã xác thực email",null);
     });dialog.setOnDismissListener(d->code.setText(""));
   }
-  private void forgot(){
+  void forgot(){
     LinearLayout form=form();form.addView(muted(activity,"Nhập email đã đăng ký với tài khoản Dev để nhận OTP đặt lại mật khẩu."));gap(form,10);
     EditText email=field(form,"Email đã đăng ký",false);email.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
     AlertDialog dialog=dialog("Quên mật khẩu",form,"Gửi mã OTP");
@@ -108,10 +104,10 @@ final class AccountDialogs {
     form.addView(button(activity,"Gửi lại OTP",false,()->execute(dialog,api->api.auth("passwordForgot",new JSONObject().put("email",email)),false,false,"Nếu email hợp lệ, mã OTP đã được gửi",null)));
     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{String password=next.getText().toString(),otp=code.getText().toString();
       if(!password.equals(confirm.getText().toString())){confirm.setError("Mật khẩu nhập lại chưa khớp");return;}if(!otp.matches("[0-9]{6}")){code.setError("Nhập mã OTP 6 số");return;}
-      execute(dialog,api->api.auth("passwordReset",new JSONObject().put("email",email).put("code",otp).put("newPassword",password)),false,true,"Đã đặt lại mật khẩu. Đăng nhập bằng mật khẩu mới.",()->{ServerConfig.clearSession(activity);login();});
+      execute(dialog,api->api.auth("passwordReset",new JSONObject().put("email",email).put("code",otp).put("newPassword",password)),false,true,"Đã đặt lại mật khẩu. Đăng nhập bằng mật khẩu mới.",()->{RememberedLogin.clear(activity);ServerConfig.clearSession(activity);login();});
     });dialog.setOnDismissListener(d->{code.setText("");next.setText("");confirm.setText("");});
   }
-  private void logout(){
+  void logout(){
     LinearLayout form=form();form.addView(muted(activity,"Đăng xuất sẽ thu hồi các phiên đăng nhập cũ của tài khoản."));
     AlertDialog dialog=dialog("Đăng xuất",form,"Đăng xuất");
     form.addView(button(activity,"Xóa phiên trên thiết bị này",false,()->{ServerConfig.clearSession(activity);dialog.dismiss();changed.run();}));

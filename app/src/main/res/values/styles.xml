@@ -10,4 +10,11 @@
         <item name="android:windowBackground">@color/surface</item>
         <item name="android:windowSoftInputMode">adjustResize</item>
     </style>
+    <style name="Theme.LogLensApp.Auth" parent="Theme.LogLensApp">
+        <item name="android:windowBackground">@color/auth_surface</item>
+        <item name="android:navigationBarColor">@color/auth_surface</item>
+    </style>
+    <style name="Theme.LogLensApp.Splash" parent="Theme.LogLensApp.Auth">
+        <item name="android:windowBackground">@drawable/bg_splash_starting</item>
+    </style>
 </resources>
