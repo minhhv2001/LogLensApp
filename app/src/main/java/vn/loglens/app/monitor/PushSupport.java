@@ -27,11 +27,10 @@ public final class PushSupport {
   }
   public static synchronized void registerIfNeeded(Context c, ServerClient api) throws Exception {
     android.content.SharedPreferences p = ServerConfig.prefs(c);
-    if (!p.getBoolean("pushEnabled", false) || !api.isCurrent(c)) return;
+    if (!ServerConfig.hasSession(c) || !p.getBoolean("pushEnabled", false) || !api.isCurrent(c)) return;
     String token = p.getString("pushToken", ""); if (token.isEmpty()) return;
     if (token.equals(p.getString("registeredToken", "")) && api.baseUrl().equals(p.getString("registeredBase", ""))) return;
-    String id = p.getString("installationId", "");
-    if (id.isEmpty()) { id = UUID.randomUUID().toString(); p.edit().putString("installationId", id).apply(); }
+    String id = ServerConfig.installationId(c);
     api.registerDevice(id, token);
     if (p.getBoolean("pushEnabled", false) && api.isCurrent(c) && token.equals(p.getString("pushToken", "")))
       p.edit().putString("registeredToken", token).putString("registeredBase", api.baseUrl()).putString("pushState", "Đã đăng ký thiết bị với backend; chờ thông báo FCM").apply();
@@ -49,11 +48,12 @@ public final class PushSupport {
   public static synchronized boolean receive(Context c, Map<String, String> data) {
     android.content.SharedPreferences p = ServerConfig.prefs(c);
     String id = data.get("incidentId"), event = data.get("eventId"), type = data.get("type");
-    if (!p.getBoolean("pushEnabled", false) || !ServerConfig.url(c).equals(p.getString("registeredBase", ""))
+    if (!ServerConfig.hasSession(c) || !p.getBoolean("pushEnabled", false) || !ServerConfig.url(c).equals(p.getString("registeredBase", ""))
         || id == null || !id.matches("[A-Za-z0-9_.:-]{1,200}") || event == null || !event.matches("[A-Za-z0-9_.:-]{1,200}")
         || !("incident.created".equals(type) || "incident.updated".equals(type))) return false;
+    if(!ServerConfig.profile(c).optString("id").equals(data.get("recipientId")) || NotificationReadQueue.wasViewed(c,ServerConfig.notificationScope(c),id))return false;
     // Payload cannot select a URL, token or run a command; only navigate by incident ID.
-    String key = p.getString("registeredBase", "") + "|" + event;
+    String key = ServerConfig.notificationScope(c) + "|" + event;
     List<String> seen = new ArrayList<>(Arrays.asList(p.getString("pushSeen", "").split("\n")));
     if (seen.contains(key)) return false;
     seen.add(key); while (seen.size() > 100) seen.remove(0);

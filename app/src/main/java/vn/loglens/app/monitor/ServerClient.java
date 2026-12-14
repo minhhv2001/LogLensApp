@@ -12,6 +12,9 @@ public final class ServerClient {
   public static final class ApiException extends IOException {
     public final int status;
     public final int retrySeconds;
+    private String serverMessage="";
+    public String errorCode="";
+    @Override public String getMessage(){return serverMessage.isEmpty()?super.getMessage():serverMessage;}
     ApiException(int status, String retryAfter) { super(status == 401 ? "Token hết hạn hoặc không hợp lệ (401)" : status == 403 ? "Không có quyền gọi API (403)"
         : status == 404 ? "Không tìm thấy API / dữ liệu (404)" : status == 429 ? "Server giới hạn tần suất (429); thử lại sau" : "Server HTTP " + status);
       this.status = status; int seconds = 0;
@@ -19,34 +22,55 @@ public final class ServerClient {
       retrySeconds = Math.min(3600, Math.max(0, seconds));
     }
   }
-  private final String base, key;
+  private static final String PROCESS_INSTALLATION=UUID.randomUUID().toString();
+  private final String base, key, deviceId;
+  private Context context;
+  private String accountScope;
   private final ApiSettings settings;
   public String baseUrl() { return base; }
-  public ServerClient(Context c) { this(ServerConfig.snapshot(c), ApiSettings.load(c)); }
-  private ServerClient(String[] config, ApiSettings settings) { this(config[0], config[1], settings); }
-  public boolean isCurrent(Context c) { String[] config = ServerConfig.snapshot(c); return base.equals(config[0]) && key.equals(config[1]); }
+  public ServerClient(Context c) { this(ServerConfig.snapshot(c), ApiSettings.load(c), ServerConfig.installationId(c)); context=c.getApplicationContext();accountScope=ServerConfig.notificationScope(c); }
+  private ServerClient(String[] config, ApiSettings settings,String deviceId) { this(config[0], config[1], settings,deviceId); }
+  public boolean isCurrent(Context c) { String[] config = ServerConfig.snapshot(c); return base.equals(config[0]) && key.equals(config[1]) && deviceId.equals(ServerConfig.installationId(c)) && (context==null || accountScope.equals(ServerConfig.notificationScope(c))); }
   public ServerClient(String base, String key) { this(base, key, new ApiSettings()); }
-  public ServerClient(String base, String key, ApiSettings settings) {
-    this.base = ServerConfig.validateUrl(base); this.key = key.trim(); this.settings = settings;
-    if (this.key.isEmpty() || key.contains("\r") || key.contains("\n")) throw new IllegalArgumentException("Bearer token không hợp lệ");
+  public ServerClient(String base, String key, ApiSettings settings) { this(base,key,settings,PROCESS_INSTALLATION); }
+  public ServerClient(String base, String key, ApiSettings settings,String deviceId) {
+    if(deviceId==null||!deviceId.matches("[A-Za-z0-9_-]{8,255}"))throw new IllegalArgumentException("Mã thiết bị không hợp lệ");
+    this.deviceId=deviceId;
+    this.base = ServerConfig.resolveLocalhost(ServerConfig.validateUrl(base)); this.key = key.trim(); this.settings = settings; this.accountScope=ServerConfig.notificationScope(this.base,this.key,deviceId);
+    if (key.contains("\r") || key.contains("\n")) throw new IllegalArgumentException("Bearer token không hợp lệ");
   }
   private JSONObject request(String method, String path, JSONObject body, int... expected) throws Exception {
     HttpURLConnection c = (HttpURLConnection) new URL(base + path).openConnection();
     try {
-      c.setConnectTimeout(settings.connectTimeoutMs); c.setReadTimeout(settings.readTimeoutMs); c.setInstanceFollowRedirects(false);
-      c.setRequestMethod(method); c.setRequestProperty("Authorization", "Bearer " + key); c.setRequestProperty("Accept", "application/json");
-      c.setRequestProperty("X-LogLens-Contract", "1.0");
+      c.setConnectTimeout(settings.connectTimeoutMs);
+      boolean sendsEmail=path.equals(settings.path("passwordCode"))||path.equals(settings.path("emailCode"))||path.equals(settings.path("passwordForgot"));
+      c.setReadTimeout(sendsEmail?Math.max(40000,settings.readTimeoutMs):settings.readTimeoutMs); c.setInstanceFollowRedirects(false);
+      c.setRequestMethod(method); if (!key.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + key); c.setRequestProperty("Accept", "application/json");
+      c.setRequestProperty("X-LogLens-Contract", "1.0"); c.setRequestProperty("X-Device-Id",deviceId);
       if (body != null) {
         c.setDoOutput(true); c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
         try (OutputStream out = c.getOutputStream()) { out.write(body.toString().getBytes(StandardCharsets.UTF_8)); }
       }
       int code = c.getResponseCode(); boolean ok = false; for (int n : expected) ok |= code == n;
-      if (!ok) throw new ApiException(code, c.getHeaderField("Retry-After"));
+      if (!ok) {
+        ApiException failure=new ApiException(code,c.getHeaderField("Retry-After"));
+        try(InputStream input=c.getErrorStream();ByteArrayOutputStream bytes=new ByteArrayOutputStream()) {
+          if(input!=null) {
+            byte[] buffer=new byte[1024];int n;
+            while(bytes.size()<16384 && (n=input.read(buffer,0,Math.min(buffer.length,16384-bytes.size())))>0)bytes.write(buffer,0,n);
+            JSONObject bodyError=new JSONObject(new String(bytes.toByteArray(),StandardCharsets.UTF_8));String message=bodyError.optString("message","");
+            if(message.length()<=500)failure.serverMessage=message;
+            failure.errorCode=bodyError.optString("code","");
+          }
+        }catch(Exception ignored){ /* Keep the safe HTTP status fallback. */ }
+        if(code==401 && context!=null && !path.equals(settings.path("login")) && !path.equals(settings.path("passwordForgot")) && !path.equals(settings.path("passwordReset")))ServerConfig.expireSession(context,base,key);
+        throw failure;
+      }
       if (code == 204) return new JSONObject();
       try (InputStream input = c.getInputStream(); ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
         byte[] buffer = new byte[4096]; int read;
         while ((read = input.read(buffer)) >= 0) {
-          if (bytes.size() + read > 4 * 1024 * 1024) throw new IOException("Mỗi trang API vượt 4 MB; giảm pageSize");
+          if (bytes.size() + read > (path.startsWith(settings.path("incidents")+"/") ? 8 : 4) * 1024 * 1024) throw new IOException("Mỗi trang API vượt 4 MB; giảm pageSize");
           bytes.write(buffer, 0, read);
         }
         try { return new JSONObject(new String(bytes.toByteArray(), StandardCharsets.UTF_8)); }
@@ -54,15 +78,34 @@ public final class ServerClient {
       }
     } finally { c.disconnect(); }
   }
-  public void health() throws Exception {
-    if (!"ok".equals(request("GET", settings.path("health"), null, 200).optString("status"))) throw new IOException("Health API chưa trả status=ok");
+  public StatisticsData statistics(int year,String project,String environment,String exceptionType,String projectOrder) throws Exception {
+    String query="?year="+year+"&projectOrder="+ApiSettings.encode(projectOrder);
+    if(!"Tất cả".equals(project))query+="&project="+ApiSettings.encode(project);
+    if(!"Tất cả".equals(environment))query+="&environment="+ApiSettings.encode(environment);
+    if(!exceptionType.isEmpty())query+="&exceptionType="+ApiSettings.encode(exceptionType);
+    return new StatisticsData(request("GET",settings.path("statistics")+query,null,200));
   }
+  public DashboardData dashboard(String project, String environment, long from, long to) throws Exception {
+    String query = "?from=" + from + "&to=" + to;
+    if (!"Tất cả".equals(project)) query += "&project=" + ApiSettings.encode(project);
+    if (!"Tất cả".equals(environment)) query += "&environment=" + ApiSettings.encode(environment);
+    return new DashboardData(request("GET", settings.path("dashboard") + query, null, 200));
+  }
+  public JSONObject connectionInfo() throws Exception {
+    JSONObject info = request("GET", settings.path("health"), null, 200);
+    if (!"LogLensBE".equals(info.optString("application")) && !"ok".equals(info.optString("status")))
+      throw new IOException("Server không trả thông tin nhận diện LogLensBE. Kiểm tra URL và context path.");
+    return info;
+  }
+  public void health() throws Exception { connectionInfo(); }
   private JSONArray pages(String endpoint, String arrayKey) throws Exception {
     JSONArray all = new JSONArray(); Set<String> seen = new HashSet<>(); String cursor = "";
     for (int page = 0; page < settings.maxPages; page++) {
-      JSONObject response = request("GET", settings.path(endpoint) + "?limit=" + settings.pageSize + (cursor.isEmpty() ? "" : "&cursor=" + ApiSettings.encode(cursor)), null, 200);
+      JSONObject response = request("GET", settings.path(endpoint) + "?limit=" + Math.min(100,settings.pageSize) + (cursor.isEmpty() ? "" : "&cursor=" + ApiSettings.encode(cursor)), null, 200);
+      if("notifications".equals(endpoint))deviceResponse(response);
       JSONArray rows = response.getJSONArray(arrayKey);
       for (int n = 0; n < rows.length(); n++) all.put(rows.get(n));
+      if (!response.has("nextCursor") || rows.length()>Math.min(100,settings.pageSize))throw new IOException("API phân trang không đúng hợp đồng");
       if (response.isNull("nextCursor") || response.optString("nextCursor").isEmpty()) return all;
       cursor = response.getString("nextCursor");
       if (!seen.add(cursor)) throw new IOException("API lặp nextCursor; chưa áp dụng kết quả dở dang");
@@ -75,6 +118,32 @@ public final class ServerClient {
     JSONArray rows = pages("incidents", "incidents"); List<Incident> result = new ArrayList<>(); Set<String> ids = new HashSet<>();
     for (int n = 0; n < rows.length(); n++) { Incident i = incident(rows.getJSONObject(n)); if (!ids.add(i.id)) throw new IOException("API trùng incident ID giữa các trang"); result.add(i); } return result;
   }
+  public static final class IncidentPage {
+    public final List<Incident> incidents;
+    public final String nextCursor;
+    IncidentPage(List<Incident> incidents, String nextCursor) { this.incidents = Collections.unmodifiableList(incidents); this.nextCursor = nextCursor; }
+  }
+  /** One page for the incident screen; background polling retains its own fetch flow. */
+  public IncidentPage fetchPage(Map<String, String> filters, String cursor) throws Exception {
+    StringBuilder path = new StringBuilder(settings.path("incidents")).append("?limit=").append(Math.min(30, settings.pageSize));
+    for (Map.Entry<String, String> entry : filters.entrySet())
+      path.append('&').append(ApiSettings.encode(entry.getKey())).append('=').append(ApiSettings.encode(entry.getValue()));
+    if (cursor != null && !cursor.isEmpty()) path.append("&cursor=").append(ApiSettings.encode(cursor));
+    JSONObject response = request("GET", path.toString(), null, 200);
+    JSONArray rows = response.getJSONArray("incidents");
+    if (rows.length() > Math.min(30, settings.pageSize)) throw new IOException("API trả quá số lỗi trong một trang");
+    List<Incident> result = new ArrayList<>(); Set<String> ids = new HashSet<>();
+    for (int n = 0; n < rows.length(); n++) {
+      Incident row = incident(rows.getJSONObject(n));
+      if (row.id.isEmpty() || !ids.add(row.id)) throw new IOException("API trả incident ID thiếu hoặc trùng");
+      result.add(row);
+    }
+    if (!response.has("nextCursor")) throw new IOException("API thiếu nextCursor");
+    String next = response.isNull("nextCursor") ? "" : response.getString("nextCursor");
+    if (!next.isEmpty() && (next.equals(cursor) || result.isEmpty() || !next.matches("[1-9][0-9]{0,18}")))
+      throw new IOException("API trả nextCursor không hợp lệ");
+    return new IncidentPage(result, next);
+  }
   public Incident get(String id) throws Exception { return incident(request("GET", settings.path("incident", id), null, 200)); }
   public List<String> projects() throws Exception {
     JSONArray rows = pages("projects", "projects"); List<String> names = new ArrayList<>();
@@ -82,26 +151,93 @@ public final class ServerClient {
   }
   private void sameServer(Incident i) throws IOException { if (!base.equals(i.remoteBaseUrl)) throw new IOException("Sự cố thuộc server khác. Đổi lại cấu hình trước khi cập nhật."); }
   public Incident update(Incident i, String status, String owner) throws Exception {
-    sameServer(i); return incident(request("POST", settings.path("status", i.remoteId), new JSONObject().put("status", status).put("owner", owner), 200));
+    sameServer(i); return incident(request("POST", settings.path("status", i.remoteId), new JSONObject().put("status", status), 200));
   }
   public Incident note(Incident i, String noteId, String actor, String text) throws Exception {
-    sameServer(i); return incident(request("POST", settings.path("notes", i.remoteId), new JSONObject().put("noteId", noteId).put("actor", actor).put("text", text), 200, 201));
+    sameServer(i); return incident(request("POST", settings.path("notes", i.remoteId), new JSONObject().put("text", text).put("previousText",i.resolutionNote), 200, 201));
   }
   public void demo(String kind, String eventId, String project) throws Exception {
     request("POST", settings.path("demoEvents"), new JSONObject().put("kind", kind).put("eventId", eventId).put("project", project), 200, 202);
   }
+  private MonitorStore.Alert alert(JSONObject row) throws JSONException {
+    MonitorStore.Alert a=new MonitorStore.Alert();a.remoteId=row.getString("id");a.remoteBaseUrl=base;a.id="API:"+a.remoteId;
+    a.incidentId=row.getString("incidentId");a.recipient=row.getString("recipient");a.body=row.getString("body");
+    a.createdAt=row.getLong("createdAt");a.read=row.getBoolean("read");a.readAt=row.optLong("readAt",0);
+    a.title=row.optString("title",a.incidentId);a.project=row.optString("project");a.environment=row.optString("environment");
+    a.severity=row.optString("severity","UNKNOWN");a.recipientId=row.optString("recipientId");a.accountScope=accountScope;
+    return a;
+  }
+  public static final class NotificationPage {
+    public final List<MonitorStore.Alert> notifications;
+    public final String nextCursor, latestId, developerId;
+    public final long unreadCount;
+    NotificationPage(List<MonitorStore.Alert> rows,String next,String latest,String developer,long unread) {
+      notifications=Collections.unmodifiableList(rows);nextCursor=next;latestId=latest;developerId=developer;unreadCount=unread;
+    }
+  }
+  public NotificationPage notificationPage(Map<String,String> filters,String cursor) throws Exception {
+    StringBuilder path=new StringBuilder(settings.path("notifications")).append("?limit=").append(Math.min(30,settings.pageSize));
+    for(Map.Entry<String,String> filter:filters.entrySet())path.append('&').append(ApiSettings.encode(filter.getKey())).append('=').append(ApiSettings.encode(filter.getValue()));
+    if(cursor!=null&&!cursor.isEmpty())path.append("&cursor=").append(ApiSettings.encode(cursor));
+    JSONObject response=deviceResponse(request("GET",path.toString(),null,200));
+    return decodeNotificationPage(response,Math.min(30,settings.pageSize),cursor);
+  }
+  private NotificationPage decodeNotificationPage(JSONObject response,int limit,String cursor) throws Exception {
+    JSONArray rows=response.getJSONArray("notifications");
+    long unread=response.getLong("unreadCount");String developer=response.getString("developerId");
+    if(context!=null&&!developer.equals(ServerConfig.profile(context).optString("id")))throw new IOException("API trả hộp thư của tài khoản khác");
+    if(unread<0||developer.isEmpty()||rows.length()>limit)throw new IOException("API hộp thư không đúng định dạng");
+    List<MonitorStore.Alert> result=new ArrayList<>();Set<String> ids=new HashSet<>();
+    for(int n=0;n<rows.length();n++) {
+      MonitorStore.Alert a=alert(rows.getJSONObject(n));
+      if(!a.recipientId.equals(developer)||a.remoteId.isEmpty()||!ids.add(a.remoteId))throw new IOException("API hộp thư trả sai người nhận hoặc trùng ID");
+      result.add(a);
+    }
+    if(!response.has("nextCursor")||!response.has("latestId"))throw new IOException("API hộp thư thiếu cursor");
+    String next=response.isNull("nextCursor")?"":response.getString("nextCursor");
+    String latest=response.isNull("latestId")?"":response.getString("latestId");
+    if(!next.isEmpty()&&(next.equals(cursor)||result.isEmpty()||!next.matches("[1-9][0-9]{0,18}")))throw new IOException("API hộp thư lặp cursor");
+    if(!latest.isEmpty()&&!latest.matches("[1-9][0-9]{0,18}"))throw new IOException("API hộp thư trả latestId không hợp lệ");
+    return new NotificationPage(result,next,latest,developer,unread);
+  }
+  public static final class NotificationChanges {
+    public final NotificationPage page;public final String nextAfterId;public final boolean hasMore;
+    NotificationChanges(NotificationPage page,String nextAfterId,boolean hasMore){this.page=page;this.nextAfterId=nextAfterId;this.hasMore=hasMore;}
+  }
+  public NotificationChanges notificationChanges(String afterId) throws Exception {
+    if(!afterId.matches("0|[1-9][0-9]{0,18}"))throw new IOException("Mốc đồng bộ không hợp lệ");
+    JSONObject response=deviceResponse(request("GET",settings.path("notificationChanges")+"?limit=100&afterId="+ApiSettings.encode(afterId),null,200));
+    NotificationPage page=decodeNotificationPage(response,100,"");String next=response.getString("nextAfterId");
+    long previous=Long.parseLong(afterId),last=previous;
+    for(MonitorStore.Alert notice:page.notifications){long current=Long.parseLong(notice.remoteId);if(current<=last)throw new IOException("API changes không tăng dần ID");last=current;}
+    if(!Long.toString(last).equals(next))throw new IOException("API changes trả sai mốc kế tiếp");
+    return new NotificationChanges(page,next,response.getBoolean("hasMore"));
+  }
   public List<MonitorStore.Alert> notifications() throws Exception {
-    JSONArray rows = pages("notifications", "notifications"); List<MonitorStore.Alert> result = new ArrayList<>();
-    for (int n = 0; n < rows.length(); n++) {
-      JSONObject row = rows.getJSONObject(n); MonitorStore.Alert a = new MonitorStore.Alert();
-      a.remoteId = row.getString("id"); a.remoteBaseUrl = base; a.id = "API:" + a.remoteId;
-      a.incidentId = row.getString("incidentId"); a.recipient = row.getString("recipient"); a.body = row.getString("body");
-      a.createdAt = row.getLong("createdAt"); a.read = row.getBoolean("read"); result.add(a);
-    } return result;
+    JSONArray rows=pages("notifications","notifications");List<MonitorStore.Alert> result=new ArrayList<>();Set<String> ids=new HashSet<>();
+    for(int n=0;n<rows.length();n++) { MonitorStore.Alert a=alert(rows.getJSONObject(n));if(!ids.add(a.remoteId))throw new IOException("API hộp thư trùng ID");result.add(a); }
+    return result;
   }
   public void read(MonitorStore.Alert a) throws Exception {
-    if (!base.equals(a.remoteBaseUrl)) throw new IOException("Thông báo thuộc server khác");
-    request("POST", settings.path("notificationRead", a.remoteId), new JSONObject().put("read", true), 200, 204);
+    if(!base.equals(a.remoteBaseUrl)||!accountScope.equals(a.accountScope))throw new IOException("Thông báo thuộc phiên tài khoản khác");
+    readNotification(a.remoteId);
+  }
+  public JSONObject readNotification(String id) throws Exception {
+    return deviceResponse(request("POST",settings.path("notificationRead",id),new JSONObject().put("read",true),200));
+  }
+  public JSONObject readAllNotifications(String latestId) throws Exception {
+    return deviceResponse(request("POST",settings.path("notificationReadAll"),new JSONObject().put("upToId",Long.parseLong(latestId)),200));
+  }
+  private JSONObject deviceResponse(JSONObject response) throws Exception {
+    if(context!=null&&!ServerConfig.profile(context).optString("id").equals(response.optString("developerId")))throw new IOException("API trả hộp thư của tài khoản khác");
+    return response;
+  }
+  public JSONObject auth(String endpoint,JSONObject body) throws Exception {
+    return request("POST",settings.path(endpoint),body,200,202);
+  }
+  public JSONObject me() throws Exception {return request("GET",settings.path("me"),null,200);}
+  public JSONObject readIncidentNotifications(String incidentId) throws Exception {
+    return deviceResponse(request("POST",settings.path("notificationReadIncident",incidentId),new JSONObject().put("read",true),200));
   }
   public void registerDevice(String id, String token) throws Exception {
     request("POST", settings.path("devices"), new JSONObject().put("installationId", id).put("token", token).put("platform", "android").put("provider", "fcm"), 200, 201, 204);

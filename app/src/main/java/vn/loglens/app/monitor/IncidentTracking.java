@@ -32,7 +32,7 @@ public final class IncidentTracking {
     i.simulated = true;
     if (i.occurrenceTimes == null) i.occurrenceTimes = new ArrayList<>();
     if (!i.occurrenceTimes.isEmpty()) return;
-    int count = Math.min(MAX_TIMES, i.occurrences);
+    int count = (int)Math.min(MAX_TIMES, i.occurrences);
     for (int n = 0; n < count; n++) occurrence(i, count == 1 ? i.lastSeen : i.firstSeen + (i.lastSeen - i.firstSeen) * n / (count - 1));
   }
 }

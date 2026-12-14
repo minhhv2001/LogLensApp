@@ -6,7 +6,7 @@ import android.os.*;
 import java.util.List;
 import java.util.concurrent.*;
 
-/** Opt-in local demo monitoring. Production delivery should use a push provider such as FCM. */
+/** Foreground incremental inbox polling, with FCM registration when the optional Firebase build is enabled. */
 public final class ServerSyncService extends Service {
   private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor();
   private final Handler main = new Handler(Looper.getMainLooper());
@@ -20,6 +20,7 @@ public final class ServerSyncService extends Service {
     worker.scheduleWithFixedDelay(this::sync, 0, ServerConfig.pollSeconds(this), TimeUnit.SECONDS);
   }
   private void sync() {
+    if(!ServerConfig.hasSession(this)){main.post(this::stopSelf);return;}
     ServerConfig.prefs(this).edit().putLong("lastTick", System.currentTimeMillis()).apply();
     if (android.os.SystemClock.elapsedRealtime() < nextAttempt) return;
     try {

@@ -140,19 +140,19 @@ public final class ApiContractTestRunner extends Instrumentation {
       else if(auth.equals("Bearer rate")) code=429;
       else if(auth.equals("Bearer redirect")) {code=302;extra="Location: http://127.0.0.1:1/steal\r\n";}
       else if(auth.equals("Bearer html")) result="<html>not JSON</html>";
-      else if(path.equals("/gateway/api/health")) result=new JSONObject().put("status","ok");
-      else if(path.startsWith("/gateway/api/projects")) result=new JSONObject().put("projects",new JSONArray().put("hrm").put("HOLA FOOD")).put("nextCursor",JSONObject.NULL);
-      else if(path.startsWith("/gateway/api/incidents?")) {
+      else if(path.equals("/gateway/")) result=new JSONObject().put("status","ok");
+      else if(path.startsWith("/gateway/projects")) result=new JSONObject().put("projects",new JSONArray().put("hrm").put("HOLA FOOD")).put("nextCursor",JSONObject.NULL);
+      else if(path.startsWith("/gateway/incidents?")) {
         boolean second=path.contains("cursor="); result=new JSONObject().put("incidents",new JSONArray().put(incident(second?"api-two":"api-one")))
             .put("nextCursor",loopCursor || !second ? "next/page +" : JSONObject.NULL);
-      } else if(path.equals("/gateway/api/notifications/notification-one/read")) code=failRead?503:204;
-      else if(path.startsWith("/gateway/api/notifications?")) result=new JSONObject().put("notifications",new JSONArray().put(new JSONObject()
+      } else if(path.equals("/gateway/notifications/notification-one/read")) code=failRead?503:204;
+      else if(path.startsWith("/gateway/notifications?")) result=new JSONObject().put("notifications",new JSONArray().put(new JSONObject()
           .put("id","notification-one").put("incidentId","api-one").put("recipient","Dev HRM").put("body","API alert").put("createdAt",System.currentTimeMillis()).put("read",false)));
-      else if(path.equals("/gateway/api/devices") && method.equals("POST")) {registered=new JSONObject(new String(body,StandardCharsets.UTF_8)).getString("provider").equals("fcm");code=204;}
-      else if(path.equals("/gateway/api/devices/fixture-device") && method.equals("DELETE")) {removed=true;code=204;}
+      else if(path.equals("/gateway/devices") && method.equals("POST")) {registered=new JSONObject(new String(body,StandardCharsets.UTF_8)).getString("provider").equals("fcm");code=204;}
+      else if(path.equals("/gateway/devices/fixture-device") && method.equals("DELETE")) {removed=true;code=204;}
       else if(path.endsWith("/status")) {JSONObject row=incident("api-one"), data=new JSONObject(new String(body,StandardCharsets.UTF_8));row.put("status",data.getString("status"));result=row;}
       else if(path.endsWith("/notes")) {JSONObject row=incident("api-one"); row.put("activity",new JSONArray().put(new JSONObject().put("id","note-test").put("type","NOTE").put("actor","Dev thử").put("text","Đã kiểm tra").put("at",System.currentTimeMillis())));result=row;code=201;}
-      else if(path.startsWith("/gateway/api/incidents/")) result=incident(path.substring(path.lastIndexOf('/')+1));
+      else if(path.startsWith("/gateway/incidents/")) result=incident(path.substring(path.lastIndexOf('/')+1));
       else code=404;
       byte[] reply=code==204?new byte[0]:result.toString().getBytes(StandardCharsets.UTF_8);
       OutputStream output=client.getOutputStream(); output.write(("HTTP/1.1 "+code+" Result\r\nContent-Type: application/json\r\nContent-Length: "+reply.length+"\r\nConnection: close\r\n"+extra+"\r\n").getBytes(StandardCharsets.UTF_8)); output.write(reply);output.flush();

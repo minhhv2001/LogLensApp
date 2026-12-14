@@ -4,7 +4,7 @@ import java.util.Locale;
 
 public final class ProjectCatalog {
   public static final String UNKNOWN = "Chưa xác định";
-  public static final String[] PROJECTS = {"HRM", "KPI", "AOM", "EAM", "GPG", "TOPUP", "FINANCEL", "HOLA FOOD"};
+  public static final String[] PROJECTS = {"HRM", "AOM", "KPI", "EAM", "GPG", "HOLARETAIL", "FINANCE", "ITOPUP"};
   private ProjectCatalog() {}
   public static String normalize(String value) {
     return value == null ? "" : value.trim().replaceAll("\\s+", " ").toUpperCase(Locale.ROOT);

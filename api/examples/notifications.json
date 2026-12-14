@@ -1,11 +1,22 @@
 {
-  "notifications": [{
-    "id": "NOTI-HRM-001",
-    "incidentId": "INC-HRM-001",
-    "recipient": "Dev HRM",
-    "body": "HRM · NullPointerException tại EmployeeService.save:128. Mở chi tiết để xem chẩn đoán.",
-    "createdAt": 1796954403000,
-    "read": false
-  }],
-  "nextCursor": null
+  "developerId": "1",
+  "unreadCount": 1,
+  "latestId": "10",
+  "nextCursor": null,
+  "notifications": [
+    {
+      "id": "10",
+      "incidentId": "25",
+      "recipientId": "1",
+      "recipient": "HÀ VĂN MINH",
+      "title": "[GPG · TEST] Đã nhận lỗi",
+      "body": "Chưa có phân tích AI. IllegalStateException: example",
+      "project": "GPG",
+      "environment": "TEST",
+      "severity": "UNKNOWN",
+      "createdAt": 1797217200000,
+      "read": false,
+      "readAt": null
+    }
+  ]
 }

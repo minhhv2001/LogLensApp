@@ -8,9 +8,10 @@ android {
         applicationId 'vn.loglens.app'
         minSdk 26
         targetSdk 35
-        versionCode 7
-        versionName '2.4.1-LogLensApp'
-        testInstrumentationRunner project.hasProperty('apiContractTest') ? 'vn.loglens.app.ApiContractTestRunner'
+        versionCode 8
+        versionName '2.5.0'
+        testInstrumentationRunner project.hasProperty('dashboardTest') ? 'vn.loglens.app.DashboardTestRunner'
+                : project.hasProperty('apiContractTest') ? 'vn.loglens.app.ApiContractTestRunner'
                 : project.hasProperty('serverFlowTest') ? 'vn.loglens.app.ServerFlowTestRunner' : 'vn.loglens.app.FlowTestRunner'
     }
 

@@ -1,58 +1,43 @@
-# Ghép backend LogLensApp — hợp đồng API 1.0
+# Hợp đồng PHÂN TÍCH LỖI / LogLensBE v1
 
-App 2.4 đã có HTTP client, polling, hộp thư API, đăng ký / hủy thiết bị FCM và điều hướng từ noti. Backend thật chưa được triển khai. `server/` vẫn là server Java demo để thử các API sự cố hiện có; **API projects, notifications và devices là phần mở rộng cần backend mới làm**. Có fixture Android kiểm tra những phần này, không giả rằng server demo đã hỗ trợ chúng.
+Base URL: http://localhost:1703/loglens/api/v1. Backend giữ alias trước đây /loglens/api. Mỗi request app có X-Device-Id (UUID installation) và Bearer JWT khi đăng nhập. JWT gắn installation để xác thực, còn trạng thái xem noti chỉ là READ_DATE theo Dev, không theo máy.
 
-## Điểm cấu hình
-
-- `app/src/main/assets/backend.json`: đường dẫn endpoint, timeout, phân trang, URL mặc định. Khi tên endpoint đổi chỉ sửa file này. Tên trường JSON được ánh xạ ở `IncidentJson` / `ServerClient`.
-- Trong app: **Cảnh báo → Cấu hình server** nhập URL và Bearer token, chu kỳ polling 5–300 giây, bật API dự án / hộp thư khi backend đã có. URL có thể là `https://host/loglens`; app nối endpoint `/api/...` vào sau. Không nhập `/api` hai lần.
-- Token app là token Dev được backend cấp. Key ingest của hệ thống nguồn và khóa OpenAI / Firebase service account chỉ ở server, không đưa vào APK. Demo dùng `demo-dev-key`; thay khi ghép thật. Chưa có giao diện đăng nhập / refresh token, backend cần cấp Bearer token cho bản ghép này; khi 401/403 phiên polling dừng để người dùng cập nhật token.
-- Mất mạng / lỗi server làm phiên polling tự giãn nhịp tối đa 300 giây; lỗi 429/503 có `Retry-After` dạng số giây được tôn trọng tối đa 3.600 giây. Không tự gửi lại status/note nhiều lần; người dùng nhận lỗi và có thể thử lại. Không gửi token sang redirect URL.
-- HTTPS dùng chứng chỉ hệ thống. HTTP chỉ dành cho `10.0.2.2`, `127.0.0.1`, `localhost` trong cấu hình demo hiện tại. Không vô hiệu kiểm tra TLS. Backend đặt dưới reverse proxy HTTPS nếu app gọi qua mạng.
-- `openapi.yaml`: hợp đồng gửi đội backend. `LogLensApp.postman_collection.json`: import Postman, đặt `baseUrl`, `devToken`, `ingestKey`, `incidentId`, `notificationId`, `installationId`. Mẫu dữ liệu: `examples/`.
-
-## API cần ghép
-
-| Chức năng | Method và đường dẫn mặc định | Kết quả |
+| Luồng | Endpoint | Body / phản hồi chính |
 |---|---|---|
-| Kiểm tra kết nối | GET `/api/health` | 200 `{"status":"ok"}` |
-| Danh mục dự án | GET `/api/projects` | 200 `{"projects":["HRM",...],"nextCursor":null}` |
-| Đồng bộ sự cố | GET `/api/incidents?limit=100&cursor=...` | 200 `{"incidents":[Incident,...],"nextCursor":null}` |
-| Mở chi tiết từ noti | GET `/api/incidents/{id}` | 200 Incident đầy đủ |
-| Nhận xử lý / hoàn thành / mở lại / đổi nhóm | POST `/api/incidents/{id}/status` | 200 Incident đã cập nhật |
-| Ghi chú | POST `/api/incidents/{id}/notes` | 200/201 Incident đã cập nhật |
-| Hộp thư thông báo | GET `/api/notifications?limit=100&cursor=...` | 200 `{"notifications":[Notification,...],"nextCursor":null}` |
-| Đánh dấu đã đọc | POST `/api/notifications/{id}/read` | 200 JSON hoặc 204 không body |
-| Đăng ký / cập nhật token FCM | POST `/api/devices` | 200/201 JSON hoặc 204 |
-| Hủy đăng ký thiết bị | DELETE `/api/devices/{installationId}` | 200 JSON hoặc 204 |
-| Hệ thống gửi exception | POST `/api/events` (ingest key) | 202 job; không gọi từ Android |
-| Theo dõi job | GET `/api/events/{eventId}` (ingest key) | 200 job |
-| Tạo sự cố thử | POST `/api/demo/events` | Tùy chọn demo, 200/202; 403 khi tắt |
+| Info | GET / | application=LogLensBE |
+| Đăng nhập | POST /auth/login | username,password → accessToken,expiresAt,deviceId,developer |
+| Hồ sơ | GET /auth/me | Hồ sơ chính Dev |
+| Đổi mật khẩu | POST /auth/password/send-code; /auth/password/change | currentPassword,newPassword,code → JWT mới |
+| Xác thực email | POST /auth/email/send-code; /auth/email/verify | code → JWT mới |
+| Quên mật khẩu | POST /auth/password/forgot; /auth/password/reset | email; email,code,newPassword |
+| Đăng xuất | POST /auth/logout | Thu hồi các JWT cũ, gỡ FCM của máy đăng xuất |
+| Cấp Dev | POST /developers (ADMIN) | username,name,code,email; mật khẩu 123456 lưu BCrypt |
+| Dự án | GET /projects | projects (mã), projectEnvironments (id/project/environment/name), nextCursor |
+| Tổng quan | GET /dashboard | project,environment,from,to (epoch ms) |
+| Sự cố | GET /incidents | limit,cursor,project,environment,from,to,status,severity,q,function,exceptionType,analyzedOnly |
+| Chi tiết | GET /incidents/{id} | Full stack log + analysis nếu có, hasAiAnalysis, analysisStatus, occurrences, assignedDeveloperId,resolutionNote,resolvedAt |
+| Tiếp nhận/hoàn thành/mở lại | POST /incidents/{id}/status | status NEW/IN_PROGRESS/RESOLVED; người nhận từ JWT, không nhận owner giả |
+| Ghi chú | POST /incidents/{id}/notes | text,previousText; văn bản thay thế NOTE_RESOLUTION, retry idempotent, xung đột trả 409 |
+| Hộp thư | GET /notifications | limit,cursor,read,project,environment → notifications,nextCursor,unreadCount,latestId,developerId |
+| Noti mới | GET /notifications/changes | afterId,limit → như hộp thư + nextAfterId,hasMore, ID tăng dần |
+| Đã xem | POST /notifications/{id}/read | read:true; chỉ noti của Dev |
+| Đã xem khi mở lỗi | POST /notifications/incident/{incidentId}/read | read:true; xác nhận sau GET chi tiết thành công |
+| Xem tất cả | POST /notifications/read-all | upToId từ latestId; noti mới hơn vẫn chưa xem |
+| Thống kê | GET /statistics | year,project,environment,exceptionType,projectOrder ASC/DESC |
+| Đăng ký FCM | POST /devices | installationId,token,platform:android,provider:fcm |
+| Hủy FCM | DELETE /devices/{id} | Chỉ installation đang đăng nhập |
+| Nhận log nguồn | POST /logs | X-LogLens-Key riêng; eventId,project,environment,occurredAt,stackTrace và metadata |
 
-Không bọc các kết quả trên trong `data`. Chi tiết / status / note trả **cùng schema Incident**, có `log` để app lấy class/hàm/dòng từ bằng chứng. `analysis.summary`, `cause`, `steps` là nội dung AI của server. App không gọi AI trực tiếp. Phải tăng `updatedAt` đơn điệu theo từng incident khi trạng thái, nhóm, ghi chú hoặc chẩn đoán đổi; nếu không cache sẽ bỏ qua phiên bản đó.
+Các timestamp đọc là epoch ms; occurredAt gửi nguồn là ISO8601 có timezone. limit 1–100, app dùng 30 khi xem danh sách; cursor giữ nguyên bộ lọc trong một lượt tải. Phân trang ID không phải snapshot đóng băng trạng thái.
 
-ID incident duy nhất giữa các hệ thống/backend ghép, nên dùng UUID. `owner` là nhóm nhận xử lý; `codeAuthor` là người sửa đoạn code được metadata/Git cung cấp, không đánh đồng hai trường. Thiếu tác giả / project để chuỗi rỗng. Tất cả timestamp phản hồi là **số nguyên epoch milliseconds**, không trả chuỗi ngày giờ. Chỉ `occurredAt` ở API ingest nhận thêm ISO-8601 có timezone. Hai đầu khoảng thời gian tính bao gồm.
+Đăng nhập không kiểm tra lần đầu. Đổi mật khẩu luôn xác nhận email OTP; OTP 6 số, hạn10 phút,5 lần sai,gửi lại sau60 giây. Mật khẩu mới >=10 ký tự hoa/thường/số và <=72 byte. Quên mật khẩu trả thông điệp202 thống nhất, không tiết lộ email có tồn tại. Chưa có refresh token: hết phiên đăng nhập lại. ADMIN đầu do người vận hành cấp riêng; 4 tài khoản SQL đều DEV.
 
-Danh sách hiện được đồng bộ về cache rồi tìm / lọc theo dự án, tác giả, host, thời gian và tính biểu đồ ở app. Server có thể hỗ trợ query `project`, `from`, `to` cho hệ thống khác; app sync toàn bộ dữ liệu người dùng được phép xem để bộ lọc offline không thiếu ngữ cảnh. Phân trang bằng `nextCursor` ổn định cho một lần đồng bộ; không lặp cursor / ID giữa các trang. Mỗi trang dưới 4 MB, mặc định tối đa 50 trang. Khi trang sau lỗi, app giữ cache trước đó, không áp dụng danh sách dở dang. Không xóa dữ liệu chỉ vì không xuất hiện trong một trang; API xóa / tombstone chưa thuộc hợp đồng này.
+Không có AI vẫn trả nguyên log và dữ liệu code/thời gian, hasAiAnalysis=false,severity UNKNOWN. AI không có quyền làm lỗi nhận log/hiển thị log. Noti tạo lúc nhận; AI xong chỉ làm giàu cùng bản ghi. Thiếu quota giữ hàng đợi, retry hết lượt là DEAD; không lưu chẩn đoán giả.
 
-## Hộp thư và trạng thái đã đọc
+Chống trùng: cùng project/eventId+payload →200 duplicate=true, không tăng occurrences; đổi payload cùng ID →409. Event mới cùng fingerprint đang mở trong24h im lặng →202 aggregated=true, một CLOB/job/noti, tăng bộ đếm. Khác release/môi trường/đã xử lý/hết hạn/sang tháng nguồn →mới. Fingerprint không phải KEY_HASH full payload. Receipt nhỏ giữ event/hash/ID/thời gian, không lưu stack lại. Source GPG còn gom60 giây trước khi gửi; bộ đếm backend chỉ đếm lượt thực sự nhận, sourceSuppressedSinceStart trong context thể hiện lượt bị nguồn chặn.
 
-Tắt API hộp thư: app tạo thông báo từ incident mới / tăng occurrences như demo. Bật API hộp thư: app lấy notification của backend, không tự tạo thêm thẻ hộp thư từ incident để tránh trùng. Backend gắn `incidentId`; app có thể tải chi tiết bằng ID khi chưa có trong cache.
+Dashboard đếm sự cố đã gom theo lần gần nhất; totalOccurrences/duplicateEvents là tổng lượt của các sự cố được lọc, không giả lịch sử chi tiết từng lượt. Thống kê năm dùng SUM(OCCURRENCE_COUNT),12 tháng theo múi giờ server, top20 loại + Khác, top50 dự án + Khác, top10 nhóm lặp >=2 lần. Project/environment cùng mã được xếp gộp khi không lọc môi trường.
 
-Mở thẻ / Đọc tất cả đánh dấu cục bộ ngay, giữ `pendingRead` và gửi từng POST read; gọi lại endpoint read phải idempotent. Mất mạng sẽ gửi lại lúc Đồng bộ ngay / phiên polling sau. Sự cố chỉ đổi trạng thái khi server xác nhận; ghi chú có `noteId` để retry không nhân đôi. Quyền xem và trạng thái read cần được backend ràng buộc theo danh tính của token, không tin `actor` là tài khoản xác thực.
+Noti: READ_DATE NULL chưa xem, có ngày là đã xem chung tài khoản; gọi lại giữ thời điểm xem đầu. Không tạo bảng LL_NOTIFICATION_READ và không dùng deviceId để chia cờ xem. Các request vẫn có X-Device-Id để đối chiếu JWT. Noti FCM gồm incidentId,eventId,type,recipientId; app xác nhận đúng người nhận rồi mở chi tiết.
 
-## Push Firebase đã chuẩn bị
-
-Nhánh FCM dùng source `app/src/fcm/`, bật bằng `gradlew.bat assembleDebug -PenableFcm`. Bản mặc định chỉ polling và build offline được. Đã pin SDK Java `firebase-messaging:24.1.2` tương thích nền compileSdk 35 hiện tại; không dùng module KTX. Theo [tài liệu nhận FCM](https://firebase.google.com/docs/cloud-messaging/android/receive-messages) và [release notes SDK](https://firebase.google.com/support/release-notes/android).
-
-1. Tạo Android app Firebase package **`vn.loglens.app`**. Copy `app/src/fcm/assets/firebase-client.example.json` thành `firebase-client.json` ở cùng thư mục (được gitignore), điền `applicationId` (mobilesdk_app_id), `apiKey` (current_key), `senderId` (project_number), `projectId` từ cấu hình Firebase Android. Đây là client config; **không copy service account private key vào app**. Code khởi tạo `FirebaseOptions` trực tiếp nên không cần google-services Gradle plugin.
-2. Build với `-PenableFcm`, cho phép thông báo và bấm **Bật / đăng ký push FCM** trong Cảnh báo. Chỉ thao tác này mới bật SDK/token. App gọi POST devices với `installationId`, `token`, `platform=android`, `provider=fcm`. Token đổi sẽ đăng ký lại. Chưa có Google Play services / cấu hình Firebase thì hiển thị chưa sẵn sàng, không báo đăng ký thành công.
-3. Backend lưu token theo người dùng + installationId. Gửi bằng Firebase Admin SDK / FCM HTTP v1 sau khi lưu Incident và Notification. Dùng payload **data-only** trong `examples/fcm-message.json`, ba trường `type` (`incident.created`/`incident.updated`), `eventId` duy nhất, `incidentId`. Không gửi stack trace / token người dùng / URL trong payload. Không gửi thêm `notification` object với hợp đồng hiện tại: app tự tạo noti và route, tránh hai noti / route khác nhau. Ưu tiên high chỉ cho cảnh báo cần hiển thị; Android/FCM vẫn có giới hạn nền, không đảm bảo tức thời.
-4. App hiện noti chung, chạm noti dùng Bearer token gọi API chi tiết. Payload không được chọn server URL, không chạy lệnh. Trùng eventId gần đây bị bỏ qua. Hộp thư API là nơi xem lại khi FCM bỏ lỡ; polling có thể bật bổ sung. Noti thuộc URL server cũ không được tự chuyển sang server mới.
-5. Tắt push: app chặn hiển thị cục bộ và gọi DELETE devices. Mạng lỗi có thông báo backend chưa xác nhận hủy; backend phải xử lý token không còn hợp lệ và kiểm tra quyền trước khi gửi. Chưa có Firebase project / token thật trong repo nên **chưa kiểm thử giao nhận qua hạ tầng FCM thật**.
-
-## Kiểm chứng khi ghép
-
-Backend dựng theo schema → kiểm tra health trong app → bật projects/inbox từng phần → gửi exception HRM bằng `tools/send-log.ps1` → Đồng bộ ngay → xem metadata / lọc thời gian → nhận xử lý / ghi chú / hoàn thành → đọc hộp thư → đăng ký thiết bị và gửi FCM mẫu → chạm noti khi app ở nền và khi chưa cache incident. Khóa ingest không đọc được dữ liệu Dev; token Dev không được thay ingest key. Không dùng credentials thật trong Postman collection commit lên repo.
-
-Mọi endpoint bổ sung chưa có ở server demo được kiểm bằng fixture HTTP trên Android với `-PapiContractTest`. Fixture kiểm headers, pagination, cursor lỗi, 401/429/redirect, notes/status, projects/inbox, read retries, device register/delete và route khi noti chưa có cache. Kết quả chạy thực tế ghi ở `KIEM_TRA.md`.
+Triển khai SQL trong LogLens/database chỉ do người dùng chạy: developer_auth.sql,exception_dedupe.sql,project_environments.sql nếu chưa áp dụng; projects_insert.sql (16 cặp TEST/PRODUCTION),developers_insert.sql (4 Dev BCrypt). Không tự chạy SQL, sửa tài khoản DB hay push Git. SMTP/JWT cấu hình server trong application.properties.example; bản private không bị đọc/sửa. FCM cần project Firebase thật; mỗi Dev hiện một binding push theo schema, polling/hộp thư vẫn dùng được.

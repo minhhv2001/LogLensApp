@@ -1,1 +1,27 @@
-{"projects":["HRM","KPI","AOM","EAM","GPG","TOPUP","FINANCEL","HOLA FOOD"],"nextCursor":null}
+{
+  "projects": [
+    "HRM",
+    "AOM",
+    "KPI",
+    "EAM",
+    "GPG",
+    "HOLARETAIL",
+    "FINANCE",
+    "ITOPUP"
+  ],
+  "projectEnvironments": [
+    {
+      "id": "1",
+      "project": "HRM",
+      "environment": "TEST",
+      "name": "HRM - TEST"
+    },
+    {
+      "id": "2",
+      "project": "HRM",
+      "environment": "PRODUCTION",
+      "name": "HRM - PRODUCTION"
+    }
+  ],
+  "nextCursor": null
+}

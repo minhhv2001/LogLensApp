@@ -10,13 +10,14 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
-/** Local demo data, kept separate from the original shopping app's preferences. */
+/** Local cache for server incidents. Legacy demo storage stays separate. */
 public final class MonitorStore {
   public static final class Alert {
     public String id, incidentId, recipient, body;
-    public long createdAt;
+    public long createdAt, readAt;
     public boolean read;
     public String remoteId = "", remoteBaseUrl = "";
+    public String title="", project="", environment="", severity="UNKNOWN", recipientId="", accountScope="";
     public boolean pendingRead;
   }
   private final SharedPreferences prefs;
@@ -26,12 +27,24 @@ public final class MonitorStore {
   public boolean loadFailed;
 
   public MonitorStore(Context context) {
-    this(context, "loglens_demo_v1");
+    this(context, "loglens_live_v1");
+    // Keep genuine server records from existing installs, without bringing demo rows into the live cache.
+    if (!prefs.contains("incidents") && !loadFailed) {
+      MonitorStore legacy = new MonitorStore(context, "loglens_demo_v1");
+      java.util.Set<String> ids = new java.util.HashSet<>();
+      for (Incident i : legacy.incidents) {
+        if (!i.remoteId.isEmpty() && !i.remoteBaseUrl.isEmpty() && !i.simulated && !"Dữ liệu mẫu".equals(i.source)) {
+          incidents.add(i); ids.add(i.id);
+        }
+      }
+      for (Alert a : legacy.alerts) if (!a.remoteId.isEmpty() && ids.contains(a.incidentId)) alerts.add(a);
+      if (!incidents.isEmpty() || !alerts.isEmpty()) save();
+    }
   }
 
   public MonitorStore(Context context, String preferenceName) {
     prefs = context.getSharedPreferences(preferenceName, Context.MODE_PRIVATE);
-    if (!prefs.contains("incidents")) { seed(); return; }
+    if (!prefs.contains("incidents")) return;
     try {
       JSONArray rows = new JSONArray(prefs.getString("incidents", "[]"));
       for (int n = 0; n < rows.length(); n++) {
@@ -43,8 +56,9 @@ public final class MonitorStore {
         JSONObject row = rows.getJSONObject(n);
         Alert a = new Alert(); a.id = row.getString("id"); a.incidentId = row.getString("incidentId");
         a.recipient = row.getString("recipient"); a.body = row.getString("body");
-        a.createdAt = row.getLong("createdAt"); a.read = row.getBoolean("read");
-        a.remoteId = row.optString("remoteId", ""); a.remoteBaseUrl = row.optString("remoteBaseUrl", ""); a.pendingRead = row.optBoolean("pendingRead"); alerts.add(a);
+        a.createdAt = row.getLong("createdAt"); a.read = row.getBoolean("read"); a.readAt=row.optLong("readAt",0);
+        a.remoteId = row.optString("remoteId", ""); a.remoteBaseUrl = row.optString("remoteBaseUrl", ""); a.pendingRead = row.optBoolean("pendingRead");
+        a.title=row.optString("title");a.project=row.optString("project");a.environment=row.optString("environment");a.severity=row.optString("severity","UNKNOWN");a.recipientId=row.optString("recipientId");a.accountScope=row.optString("accountScope"); alerts.add(a);
       }
       autoAlerts = prefs.getBoolean("auto", true);
       criticalAlerts = prefs.getBoolean("critical", true); highAlerts = prefs.getBoolean("high", true);
@@ -137,7 +151,7 @@ public final class MonitorStore {
   public void upsertAlert(Alert received) {
     for (int n = 0; n < alerts.size(); n++) {
       Alert old = alerts.get(n);
-      if (old.remoteId.equals(received.remoteId) && old.remoteBaseUrl.equals(received.remoteBaseUrl)) {
+      if (old.remoteId.equals(received.remoteId) && old.remoteBaseUrl.equals(received.remoteBaseUrl) && old.accountScope.equals(received.accountScope)) {
         received.read |= old.read;
         // Local read remains pending until the explicit read endpoint succeeds.
         received.pendingRead = old.pendingRead; alerts.set(n, received); save(); return;
@@ -154,12 +168,14 @@ public final class MonitorStore {
     if (old != null && old.remoteBaseUrl.equals(received.remoteBaseUrl) && received.updatedAt < old.updatedAt) return false;
     if (old != null && old.updatedAt == received.updatedAt && old.occurrences == received.occurrences
         && old.status.equals(received.status) && old.owner.equals(received.owner)
-        && old.remoteBaseUrl.equals(received.remoteBaseUrl)) return false;
-    boolean occurrence = old == null || received.occurrences > old.occurrences;
+        && old.remoteBaseUrl.equals(received.remoteBaseUrl) && (!old.previewOnly || received.previewOnly)) return false;
+    boolean occurrence = old == null; // Repeat counts update the existing card without notifying again.
+    boolean analysisReady = received.hasAnalysisResult();
+    boolean notify = analysisReady && (occurrence || (old != null && !old.hasAnalysisResult()));
     if (old != null) incidents.remove(old);
-    incidents.add(received);
-    if (occurrence && createLocalAlert) createAlert(received);
-    save(); return occurrence;
+    incidents.add(0,received);
+    if (notify && createLocalAlert) createAlert(received);
+    save(); return notify;
   }
   public void readIncidentAlerts(String id) {
     for (Alert a : alerts) if (a.incidentId.equals(id)) read(a);
@@ -168,14 +184,14 @@ public final class MonitorStore {
 
   public String report(Incident i) {
     LogAnalyzer.Analysis a = i.analysis;
-    return "[LOGLENS · CẢNH BÁO DEMO]\n" + i.id + " | " + a.severity + "\n"
+    return "[LOGLENS · PHÂN TÍCH SỰ CỐ]\n" + i.id + " | " + a.severity + "\n"
         + "Dự án: " + ProjectCatalog.display(i) + "\n" + i.service + " · " + i.environment
         + "\nNgười code (metadata log gần nhất): " + ProjectCatalog.author(i)
         + "\nMáy nguồn: " + (i.sourceHost.isEmpty() ? ProjectCatalog.UNKNOWN : i.sourceHost)
         + "\nPhiên bản: " + (i.release.isEmpty() ? ProjectCatalog.UNKNOWN : i.release)
         + "\nThời điểm phát sinh (nguồn cung cấp): " + (i.lastOccurredAt > 0 ? formatTime(i.lastOccurredAt) : "Chưa xác định")
         + "\nNhận log gần nhất: " + formatTime(i.lastReceivedAt > 0 ? i.lastReceivedAt : i.lastSeen)
-        + "\nTác giả là metadata được cung cấp; chưa đối chiếu Git.\nNhóm phụ trách: " + i.owner
+        + "\nTác giả là metadata được cung cấp; chưa đối chiếu Git.\nNgười tiếp nhận: " + i.owner
         + "\nException: " + a.exception + "\nVị trí: " + a.location()
         + "\n\nDiễn giải: " + a.summary + "\n\nNguyên nhân cần kiểm tra: " + a.cause
         + "\n\nHướng kiểm tra:\n• " + String.join("\n• ", a.steps)
@@ -196,11 +212,15 @@ public final class MonitorStore {
   public void save() {
     if (loadFailed) return;
     try {
+      long chars=0;for(int n=0;n<incidents.size();){Incident value=incidents.get(n);long length=value.analysis==null||value.analysis.log==null?0:value.analysis.log.length();
+        if(n>0&&(n>=32||chars+length>2000000)){incidents.remove(n);continue;}chars+=length;n++;}
+      while(alerts.size()>100)alerts.remove(alerts.size()-1);
       JSONArray rows = new JSONArray(), notices = new JSONArray();
       for (Incident i : incidents) rows.put(IncidentJson.encode(i));
       for (Alert a : alerts) notices.put(new JSONObject().put("id", a.id)
           .put("incidentId", a.incidentId).put("recipient", a.recipient).put("body", a.body)
-          .put("createdAt", a.createdAt).put("read", a.read).put("remoteId", a.remoteId).put("remoteBaseUrl", a.remoteBaseUrl).put("pendingRead", a.pendingRead));
+          .put("createdAt", a.createdAt).put("read", a.read).put("readAt",a.readAt).put("remoteId", a.remoteId).put("remoteBaseUrl", a.remoteBaseUrl).put("pendingRead", a.pendingRead).put("title",a.title).put("project",a.project).put("environment",a.environment)
+          .put("severity",a.severity).put("recipientId",a.recipientId).put("accountScope",a.accountScope));
       prefs.edit().putString("incidents", rows.toString()).putString("alerts", notices.toString())
           .putBoolean("auto", autoAlerts).putBoolean("critical", criticalAlerts)
           .putBoolean("high", highAlerts).apply();

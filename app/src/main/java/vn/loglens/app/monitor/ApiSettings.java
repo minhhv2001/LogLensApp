@@ -8,23 +8,30 @@ import org.json.*;
 
 /** One mapping between the mobile app and the agreed backend contract. No production secrets. */
 public final class ApiSettings {
-  public String baseUrl = "http://10.0.2.2:8787", demoToken = "demo-dev-key";
+  public String baseUrl = ServerConfig.resolveLocalhost("http://localhost:1703/loglens/api/v1");
+  public boolean autoConnect = true;
   public int connectTimeoutMs = 6000, readTimeoutMs = 12000, pollSeconds = 5, pageSize = 100, maxPages = 50;
   private final Map<String, String> endpoints = new LinkedHashMap<>();
   public ApiSettings() {
-    String[] keys = {"health","projects","incidents","incident","status","notes","notifications","notificationRead","devices","device","demoEvents"};
-    String[] paths = {"/api/health","/api/projects","/api/incidents","/api/incidents/{id}","/api/incidents/{id}/status","/api/incidents/{id}/notes",
-        "/api/notifications","/api/notifications/{id}/read","/api/devices","/api/devices/{id}","/api/demo/events"};
+    String[] keys = {"dashboard","health","projects","incidents","incident","status","notes","notifications","notificationRead","notificationReadAll","notificationReadIncident","devices","device","demoEvents"};
+    String[] paths = {"/dashboard","/","/projects","/incidents","/incidents/{id}","/incidents/{id}/status","/incidents/{id}/notes",
+        "/notifications","/notifications/{id}/read","/notifications/read-all","/notifications/incident/{id}/read","/devices","/devices/{id}","/demo/events"};
     for (int n = 0; n < keys.length; n++) endpoints.put(keys[n], paths[n]);
+    endpoints.put("statistics","/statistics");
+    endpoints.put("notificationChanges","/notifications/changes");
+    String[] authKeys={"login","me","logout","passwordCode","passwordChange","emailCode","emailVerify","passwordForgot","passwordReset"};
+    String[] authPaths={"/auth/login","/auth/me","/auth/logout","/auth/password/send-code","/auth/password/change","/auth/email/send-code","/auth/email/verify","/auth/password/forgot","/auth/password/reset"};
+    for(int n=0;n<authKeys.length;n++)endpoints.put(authKeys[n],authPaths[n]);
   }
   public static ApiSettings load(Context context) {
     try (InputStream in = context.getAssets().open("backend.json")) {
       java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream(); byte[] chunk = new byte[4096]; int n;
       while ((n = in.read(chunk)) >= 0) bytes.write(chunk, 0, n);
       JSONObject json = new JSONObject(new String(bytes.toByteArray(), StandardCharsets.UTF_8)); ApiSettings s = new ApiSettings();
-      s.baseUrl = ServerConfig.validateUrl(json.getString("baseUrl")); s.demoToken = json.optString("demoToken", "");
+      s.baseUrl = ServerConfig.resolveLocalhost(ServerConfig.validateUrl(json.getString("baseUrl")));
+      s.autoConnect = json.optBoolean("autoConnect", true);
       s.connectTimeoutMs = integer(json, "connectTimeoutMs", 1000, 30000); s.readTimeoutMs = integer(json, "readTimeoutMs", 1000, 60000);
-      s.pollSeconds = integer(json, "pollSeconds", 5, 300); s.pageSize = integer(json, "pageSize", 1, 500); s.maxPages = integer(json, "maxPages", 1, 100);
+      s.pollSeconds = integer(json, "pollSeconds", 5, 300); s.pageSize = integer(json, "pageSize", 1, 100); s.maxPages = integer(json, "maxPages", 1, 100);
       JSONObject paths = json.getJSONObject("endpoints");
       for (String key : s.endpoints.keySet()) {
         String path = paths.getString(key);

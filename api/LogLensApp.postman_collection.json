@@ -1,497 +1,537 @@
 {
   "info": {
-    "name": "LogLensApp API contract 1.0",
-    "description": "Backend handoff. Replace variables locally. Never commit real credentials. Optional modules need implementation in the new server.",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    "name": "PHÂN TÍCH LỖI — Backend thật v1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Không tự chạy SQL. Import rồi tự gửi request sau khi backend/DB/SMTP đã được người vận hành cấu hình."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
   },
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:8787",
-      "type": "string"
-    },
-    {
-      "key": "devToken",
-      "value": "demo-dev-key",
-      "type": "string"
-    },
-    {
-      "key": "ingestKey",
-      "value": "demo-ingest-key",
-      "type": "string"
-    },
-    {
-      "key": "incidentId",
-      "value": "INC-HRM-001",
-      "type": "string"
-    },
-    {
-      "key": "notificationId",
-      "value": "NOTI-HRM-001",
+      "value": "http://localhost:1703/loglens/api/v1",
       "type": "string"
     },
     {
       "key": "installationId",
-      "value": "REPLACE_INSTALLATION_ID",
+      "value": "postman-local-installation",
       "type": "string"
     },
     {
-      "key": "fcmToken",
-      "value": "REPLACE_DEVICE_TOKEN",
+      "key": "username",
+      "value": "minhhv",
       "type": "string"
     },
     {
-      "key": "noteId",
-      "value": "note-example-001",
+      "key": "password",
+      "value": "123456",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "minhhv@imediatech.com.vn",
+      "type": "string"
+    },
+    {
+      "key": "otp",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "newPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "incidentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "notificationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "latestNotificationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ingestKey",
+      "value": "",
       "type": "string"
     },
     {
       "key": "eventId",
-      "value": "event-example-001",
-      "type": "string"
-    },
-    {
-      "key": "cursor",
-      "value": "",
+      "value": "replace-with-stable-unique-event-id",
       "type": "string"
     }
   ],
   "item": [
     {
-      "name": "01 Health",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          }
-        ],
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{devToken}}",
-              "type": "string"
+      "name": "Tài khoản & email",
+      "item": [
+        {
+          "name": "Đăng nhập Dev",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
             }
-          ]
-        },
-        "url": "{{baseUrl}}/api/health"
-      }
-    },
-    {
-      "name": "02 Projects (optional module)",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          }
-        ],
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{devToken}}",
-              "type": "string"
-            }
-          ]
-        },
-        "url": "{{baseUrl}}/api/projects?limit=100"
-      }
-    },
-    {
-      "name": "03 Incidents first page",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          }
-        ],
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{devToken}}",
-              "type": "string"
-            }
-          ]
-        },
-        "url": "{{baseUrl}}/api/incidents?limit=100"
-      }
-    },
-    {
-      "name": "04 Incidents next page",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          }
-        ],
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{devToken}}",
-              "type": "string"
-            }
-          ]
-        },
-        "url": "{{baseUrl}}/api/incidents?limit=100&cursor={{cursor}}"
-      }
-    },
-    {
-      "name": "05 Incident detail",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          }
-        ],
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{devToken}}",
-              "type": "string"
-            }
-          ]
-        },
-        "url": "{{baseUrl}}/api/incidents/{{incidentId}}"
-      }
-    },
-    {
-      "name": "06 Receive incident / assign team",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
           },
-          {
-            "key": "Content-Type",
-            "value": "application/json; charset=utf-8"
-          }
-        ],
-        "auth": {
-          "type": "bearer",
-          "bearer": [
+          "event": [
             {
-              "key": "token",
-              "value": "{{devToken}}",
-              "type": "string"
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.response.code === 200) { const body=pm.response.json(); pm.collectionVariables.set(\"accessToken\",body.accessToken); }"
+                ]
+              }
             }
           ]
         },
-        "url": "{{baseUrl}}/api/incidents/{{incidentId}}/status",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"status\": \"Đang xử lý\",\n  \"owner\": \"Dev HRM\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
+        {
+          "name": "Hồ sơ",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Gửi OTP đổi mật khẩu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password/send-code"
+          }
+        },
+        {
+          "name": "Đổi mật khẩu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password/change",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"{{password}}\",\n  \"newPassword\": \"{{newPassword}}\",\n  \"code\": \"{{otp}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Gửi OTP email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/send-code"
+          }
+        },
+        {
+          "name": "Xác thực email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/email/verify",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{otp}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Quên mật khẩu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/auth/password/forgot",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Đặt lại mật khẩu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/auth/password/reset",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"newPassword\": \"{{newPassword}}\",\n  \"code\": \"{{otp}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Đăng xuất",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Màn hình",
+      "item": [
+        {
+          "name": "Dự án",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/projects?limit=100"
+          }
+        },
+        {
+          "name": "Tổng quan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/dashboard?project=HRM&environment=TEST"
+          }
+        },
+        {
+          "name": "Thống kê",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/statistics?year=2026&projectOrder=DESC"
+          }
+        },
+        {
+          "name": "Sự cố",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/incidents?limit=30"
+          }
+        },
+        {
+          "name": "Chi tiết đầy đủ",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/incidents/{{incidentId}}"
+          }
+        },
+        {
+          "name": "Tiếp nhận",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/incidents/{{incidentId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Hoàn thành",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/incidents/{{incidentId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"RESOLVED\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Ghi chú",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/incidents/{{incidentId}}/notes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"previousText\": \"\",\n  \"text\": \"Đã kiểm tra nguyên nhân và cách xử lý.\"\n}"
             }
           }
         }
-      }
+      ]
     },
     {
-      "name": "07 Complete incident",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          },
-          {
-            "key": "Content-Type",
-            "value": "application/json; charset=utf-8"
+      "name": "Thông báo",
+      "item": [
+        {
+          "name": "Danh sách",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications?limit=30"
           }
-        ],
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{devToken}}",
-              "type": "string"
-            }
-          ]
         },
-        "url": "{{baseUrl}}/api/incidents/{{incidentId}}/status",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"status\": \"Đã xử lý\",\n  \"owner\": \"Dev HRM\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
+        {
+          "name": "Chưa xem",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications?read=false&limit=30"
+          }
+        },
+        {
+          "name": "Noti mới",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications/changes?afterId=0&limit=100"
+          }
+        },
+        {
+          "name": "Xem noti",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications/{{notificationId}}/read",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"read\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Xem khi mở lỗi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications/incident/{{incidentId}}/read",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"read\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Xem tất cả",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{installationId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications/read-all",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"upToId\": \"{{latestNotificationId}}\"\n}"
             }
           }
         }
-      }
+      ]
     },
     {
-      "name": "08 Add note (reuse noteId on retry)",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          },
-          {
-            "key": "Content-Type",
-            "value": "application/json; charset=utf-8"
-          }
-        ],
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{devToken}}",
-              "type": "string"
-            }
-          ]
-        },
-        "url": "{{baseUrl}}/api/incidents/{{incidentId}}/notes",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"noteId\": \"{{noteId}}\",\n  \"actor\": \"Dev minh họa\",\n  \"text\": \"Đã đối chiếu source và kiểm tra dữ liệu đầu vào.\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
+      "name": "Ingest nguồn",
+      "item": [
+        {
+          "name": "Gửi exception mẫu (tự chạy khi đã cấu hình)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-LogLens-Key",
+                "value": "{{ingestKey}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/logs",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"project\": \"GPG\",\n  \"environment\": \"TEST\",\n  \"occurredAt\": \"2026-12-14T10:00:00+07:00\",\n  \"stackTrace\": \"java.lang.IllegalStateException: fixture only\\n\\tat com.imedia.example.Service.run(Service.java:12)\"\n}"
             }
           }
         }
-      }
-    },
-    {
-      "name": "09 Notification inbox (optional module)",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          }
-        ],
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{devToken}}",
-              "type": "string"
-            }
-          ]
-        },
-        "url": "{{baseUrl}}/api/notifications?limit=100"
-      }
-    },
-    {
-      "name": "10 Mark notification read",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          },
-          {
-            "key": "Content-Type",
-            "value": "application/json; charset=utf-8"
-          }
-        ],
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{devToken}}",
-              "type": "string"
-            }
-          ]
-        },
-        "url": "{{baseUrl}}/api/notifications/{{notificationId}}/read",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"read\": true\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      }
-    },
-    {
-      "name": "11 Register FCM device (optional module)",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          },
-          {
-            "key": "Content-Type",
-            "value": "application/json; charset=utf-8"
-          }
-        ],
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{devToken}}",
-              "type": "string"
-            }
-          ]
-        },
-        "url": "{{baseUrl}}/api/devices",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"installationId\": \"{{installationId}}\",\n  \"token\": \"{{fcmToken}}\",\n  \"platform\": \"android\",\n  \"provider\": \"fcm\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      }
-    },
-    {
-      "name": "12 Unregister device",
-      "request": {
-        "method": "DELETE",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          }
-        ],
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{devToken}}",
-              "type": "string"
-            }
-          ]
-        },
-        "url": "{{baseUrl}}/api/devices/{{installationId}}"
-      }
-    },
-    {
-      "name": "13 Producer ingest exception",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          },
-          {
-            "key": "Content-Type",
-            "value": "application/json; charset=utf-8"
-          }
-        ],
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{ingestKey}}",
-              "type": "string"
-            }
-          ]
-        },
-        "url": "{{baseUrl}}/api/events",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"project\": \"HRM\",\n  \"service\": \"hrm-api\",\n  \"environment\": \"Test\",\n  \"codeAuthor\": \"Dev minh họa\",\n  \"sourceHost\": \"hrm-test-01\",\n  \"release\": \"v1.0.0\",\n  \"occurredAt\": \"{{$isoTimestamp}}\",\n  \"simulated\": true,\n  \"log\": \"java.lang.NullPointerException: employee is null\\n at vn.hrm.EmployeeService.save(EmployeeService.java:128)\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      }
-    },
-    {
-      "name": "14 Producer event job",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          }
-        ],
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{ingestKey}}",
-              "type": "string"
-            }
-          ]
-        },
-        "url": "{{baseUrl}}/api/events/{{eventId}}"
-      }
-    },
-    {
-      "name": "15 Controlled demo exception (optional)",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          },
-          {
-            "key": "Content-Type",
-            "value": "application/json; charset=utf-8"
-          }
-        ],
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{devToken}}",
-              "type": "string"
-            }
-          ]
-        },
-        "url": "{{baseUrl}}/api/demo/events",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"kind\": \"null\",\n  \"project\": \"HRM\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      }
+      ]
     }
   ]
 }
