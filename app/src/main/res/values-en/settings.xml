@@ -33,7 +33,7 @@
     </string-array>
     <string name="settings_connection_location">Configure your server under Profile → Settings → Server connection.
     </string>
-    <string name="settings_connection_help">Enter the server address and port, for example http://192.168.100.200:1702. Tap Use local to switch to localhost.
+    <string name="settings_connection_help">Enter the server address and port, for example http://192.168.100.201:1702. Tap Use local to switch to localhost.
     </string>
     <string name="settings_server_address">Server address</string>
     <string name="settings_use_local">Use local</string>

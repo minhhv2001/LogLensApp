@@ -154,7 +154,7 @@ public final class SettingsActivity extends PreferenceActivity {
         gap(form, 14);
         form.addView(label(this, getString(R.string.settings_server_address)));
         gap(form, 6);
-        EditText url = input(this, "http://192.168.100.200:1702", ServerConfig.address(this), false);
+        EditText url = input(this, "http://192.168.100.201:1702", ServerConfig.address(this), false);
         url.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
         form.addView(url);
         gap(form, 8);

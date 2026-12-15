@@ -16,23 +16,25 @@ public final class ServerConfig {
         return prefs(c).getBoolean("configured", ApiSettings.load(c).autoConnect);
     }
 
-    /** Switch saved local endpoints to Ubuntu TEST once when upgrading this build. */
+    /** Move the retired Ubuntu address once; preserve localhost and other user-selected servers. */
     public static synchronized void migrateUbuntuTest(Context c) {
-        if (prefs(c).getBoolean("ubuntuTest1702v273", false)) {
+        if (prefs(c).getBoolean("ubuntuHost201v275", false)) {
             return;
         }
-        String current = url(c);
-        URI server = URI.create(current);
-        String host = server.getHost();
-        boolean local = "localhost".equals(host) || "127.0.0.1".equals(host) || "10.0.2.2".equals(host);
-        boolean oldTest = "192.168.100.200".equals(host) && server.getPort() == 1703;
-        String target = ApiSettings.load(c).baseUrl;
-        if ((local || oldTest) && !target.equals(current)) {
-            c.stopService(new android.content.Intent(c, ServerSyncService.class));
-            save(c, target, "");
-            prefs(c).edit().putBoolean("running", false).apply();
+        boolean oldHost = false;
+        try {
+            String saved = prefs(c).getString("url", "");
+            oldHost = "192.168.100.200".equals(URI.create(saved).getHost());
+        } catch (IllegalArgumentException invalid) {
+            // An unrelated invalid setting is left for the user to correct.
         }
-        prefs(c).edit().putBoolean("ubuntuTest1702v273", true).apply();
+        if (oldHost) {
+            c.stopService(new android.content.Intent(c, ServerSyncService.class));
+            save(c, ApiSettings.load(c).baseUrl, "");
+            prefs(c).edit().putBoolean("running", false).putLong("lastSync", 0).putString("error", "").apply();
+            c.getSystemService(android.app.NotificationManager.class).cancelAll();
+        }
+        prefs(c).edit().putBoolean("ubuntuHost201v275", true).apply();
     }
 
     public static String url(Context c) {
@@ -156,8 +158,8 @@ public final class ServerConfig {
         }
         if (!"https".equals(uri.getScheme()) && !("http".equals(uri.getScheme())
                 && (uri.getHost().equals("10.0.2.2") || uri.getHost().equals("127.0.0.1") ||
-                uri.getHost().equals("localhost") || uri.getHost().equals("192.168.100.200")))) {
-            throw new IllegalArgumentException("Dùng HTTPS; HTTP chỉ dành cho localhost và máy TEST 192.168.100.200");
+                uri.getHost().equals("localhost") || uri.getHost().equals("192.168.100.201")))) {
+            throw new IllegalArgumentException("Dùng HTTPS; HTTP chỉ dành cho localhost và máy TEST 192.168.100.201");
         }
         String normalized = value.trim().replaceAll("/+$", "");
         return uri.getPath() == null || uri.getPath().isEmpty() || "/".equals(uri.getPath())
@@ -239,17 +241,25 @@ public final class ServerConfig {
         if (key.contains("\n") || key.contains("\r")) {
             throw new IllegalArgumentException("Nhập Bearer token hợp lệ của server");
         }
-        if (!url(c).equals(validateUrl(url))) {
+        String target = validateUrl(url);
+        String current;
+        try {
+            current = url(c);
+        } catch (IllegalArgumentException invalid) {
+            current = "";
+        }
+        boolean changed = !current.equals(resolveLocalhost(target));
+        if (changed) {
             RememberedLogin.clear(c);
         }
-        if (!url(c).equals(validateUrl(url))) {
+        if (changed) {
             prefs(c).edit().remove("projectsCache").remove("projectsFetchedAt").putBoolean("pushEnabled", false)
                     .putString("pushState", "Cấu hình server đã đổi; bật lại push để đăng ký với server mới").apply();
         }
-        if (!key(c).equals(key.trim()) || !url(c).equals(validateUrl(url))) {
+        if (!key(c).equals(key.trim()) || changed) {
             prefs(c).edit().remove("registeredToken").remove("developerProfile").remove("authExpiresAt").apply();
         }
-        prefs(c).edit().putBoolean("configured", true).putString("url", validateUrl(url)).putString("key", key.trim())
+        prefs(c).edit().putBoolean("configured", true).putString("url", target).putString("key", key.trim())
                 .apply();
     }
 }
