@@ -66,6 +66,10 @@ final class IncidentDetailCards {
         service.addView(text(activity, "Người code: " + ProjectCatalog.author(i), 14, INK, true));
         gap(service, 5);
         service.addView(muted(activity, "DEMO".equals(i.codeAuthorSource) ? "Tên minh họa trong dữ liệu mẫu / thử."
+                : "GIT_MAPPED".equals(i.codeAuthorSource) ? "Người sửa gần nhất dòng code liên quan trong Git; email đã khớp tài khoản Dev."
+                : "GIT_EMAIL".equals(i.codeAuthorSource) ? "Email người sửa gần nhất dòng code liên quan trong Git; chưa khớp duy nhất một tài khoản Dev."
+                : "EMAIL_MAPPED".equals(i.codeAuthorSource) ? "Email do hệ thống nguồn cung cấp đã khớp tài khoản Dev."
+                : "PRODUCER_EMAIL".equals(i.codeAuthorSource) ? "Email do hệ thống nguồn cung cấp; chưa khớp duy nhất một tài khoản Dev."
                 : "PRODUCER".equals(i.codeAuthorSource) ? "Tên do hệ thống gửi log cung cấp; chưa đối chiếu Git."
                 : "MANUAL".equals(i.codeAuthorSource) ? "Tên do người nhập log cung cấp; chưa đối chiếu Git."
                 : "Chưa có metadata tác giả; không suy đoán người code từ exception."));

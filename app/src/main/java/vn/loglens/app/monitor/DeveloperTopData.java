@@ -33,7 +33,7 @@ public final class DeveloperTopData {
         public final long incidents, occurrences, value, lastOccurredAt;
 
         Entry(JSONObject row) throws JSONException {
-            id = row.getString("developerId");
+            id = row.isNull("developerId") ? "email:" + row.getString("code") : row.getString("developerId");
             code = row.getString("code");
             name = row.getString("name");
             avatarImage = row.optString("avatarImage", "");
