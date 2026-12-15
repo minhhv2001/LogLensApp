@@ -1,0 +1,7 @@
+<resources>
+    <string name="otp_send">Gửi mã OTP</string>
+    <string name="otp_resend">Gửi lại mã OTP</string>
+    <string name="otp_sending">Đang gửi mã…</string>
+    <string name="otp_resend_countdown">Gửi lại sau %1$s</string>
+    <string name="otp_timing_hint">Có thể gửi lại sau 1 phút. Mã xác thực có hiệu lực 10 phút.</string>
+</resources>

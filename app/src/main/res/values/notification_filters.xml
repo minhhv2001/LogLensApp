@@ -1,0 +1,11 @@
+<resources>
+    <string name="notifications_filter_title">Bộ lọc thông báo</string>
+    <string name="notifications_filter_hint">Chọn điều kiện cần tìm, sau đó bấm Áp dụng.</string>
+    <string name="notifications_read_section">TRẠNG THÁI THÔNG BÁO</string>
+    <string name="notifications_read_state">Trạng thái xem</string>
+    <string name="notifications_all_states">Tất cả thông báo</string>
+    <string name="notifications_unread">Chưa xem</string>
+    <string name="notifications_read">Đã xem</string>
+    <string name="notifications_refresh">Làm mới thông báo</string>
+    <string name="notifications_loading">Đang tải thông báo…</string>
+</resources>

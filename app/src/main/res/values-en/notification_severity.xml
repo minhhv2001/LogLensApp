@@ -1,0 +1,14 @@
+<resources>
+    <string name="notification_banner_title">%1$s · %2$s</string>
+    <string name="notification_banner_system">System</string>
+    <string name="notification_banner_unknown_dev">Unknown developer</string>
+    <string name="notification_banner_dev">Dev: %1$s</string>
+    <string name="notification_banner_body">%1$s · Tap to view details</string>
+    <string name="notification_level_critical">Critical</string>
+    <string name="notification_level_high">High</string>
+    <string name="notification_level_medium">Medium</string>
+    <string name="notification_level_low">Low</string>
+    <string name="notification_level_pending">Awaiting classification</string>
+    <string name="notification_level_unknown">Unclassified</string>
+    <string name="notification_level_unavailable">AI analysis unavailable</string>
+</resources>

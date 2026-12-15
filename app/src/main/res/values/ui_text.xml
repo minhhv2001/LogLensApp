@@ -1,0 +1,850 @@
+<resources>
+    <string-array name="ui_text_source" translatable="false">
+        <item>"Tổng quan"</item>
+        <item>"Sự cố"</item>
+        <item>"Danh sách sự cố"</item>
+        <item>"Thống kê"</item>
+        <item>"Thông báo"</item>
+        <item>"Cá nhân"</item>
+        <item>"Top Dev"</item>
+        <item>"Hồ sơ cá nhân"</item>
+        <item>"Cài đặt"</item>
+        <item>"Thông báo, ngôn ngữ và cỡ chữ"</item>
+        <item>"Đổi mật khẩu"</item>
+        <item>"Đăng xuất"</item>
+        <item>"Đăng nhập"</item>
+        <item>"Đăng nhập lại"</item>
+        <item>"Quên mật khẩu"</item>
+        <item>"Đặt lại mật khẩu"</item>
+        <item>"Xác thực email"</item>
+        <item>"Xác thực"</item>
+        <item>"Tài khoản Dev"</item>
+        <item>"Mở menu tài khoản"</item>
+        <item>"Mở menu cá nhân"</item>
+        <item>"Menu cá nhân"</item>
+        <item>"Đóng menu"</item>
+        <item>"QUẢN LÝ TÀI KHOẢN"</item>
+        <item>"PHÂN TÍCH LỖI"</item>
+        <item>"PTDV · GIÁM SÁT EXCEPTION"</item>
+        <item>"Quản trị viên"</item>
+        <item>"Lập trình viên"</item>
+        <item>"THÔNG TIN CÁ NHÂN"</item>
+        <item>"TÀI KHOẢN"</item>
+        <item>"Mã Dev"</item>
+        <item>"Tên đăng nhập"</item>
+        <item>"Số điện thoại"</item>
+        <item>"Vai trò"</item>
+        <item>"Tham gia từ"</item>
+        <item>"Đăng nhập gần nhất"</item>
+        <item>"Xác nhận bằng mã OTP email"</item>
+        <item>"Email đã được xác thực"</item>
+        <item>"Xác nhận email nhận mã OTP"</item>
+        <item>"Thông tin tài khoản của bạn"</item>
+        <item>"Chưa cập nhật được hồ sơ"</item>
+        <item>"Chỉnh sửa"</item>
+        <item>"Đổi ảnh đại diện"</item>
+        <item>"Lỗi đã xử lý"</item>
+        <item>"Đang xử lý"</item>
+        <item>"Chưa xử lý"</item>
+        <item>"Đã xử lý"</item>
+        <item>"Chưa cập nhật"</item>
+        <item>"Họ tên"</item>
+        <item>"Họ tên Dev"</item>
+        <item>"Nhập số điện thoại"</item>
+        <item>"Tên đăng nhập và email do quản trị viên cấp."</item>
+        <item>"Chỉnh sửa hồ sơ"</item>
+        <item>"Lưu thay đổi"</item>
+        <item>"Nhập họ tên"</item>
+        <item>"Nhập số điện thoại hợp lệ"</item>
+        <item>"Đang lưu hồ sơ…"</item>
+        <item>"Đã cập nhật hồ sơ"</item>
+        <item>"Chọn ảnh từ thiết bị"</item>
+        <item>"Xóa ảnh đại diện"</item>
+        <item>"Ảnh đại diện"</item>
+        <item>"Đang xóa ảnh…"</item>
+        <item>"Đã xóa ảnh đại diện"</item>
+        <item>"Chưa mở được thư viện ảnh."</item>
+        <item>"Đang cập nhật ảnh…"</item>
+        <item>"Đã cập nhật ảnh đại diện"</item>
+        <item>"Đang cập nhật hồ sơ…"</item>
+        <item>"Cấu hình kết nối chưa hợp lệ."</item>
+        <item>"Server trả hồ sơ chưa hợp lệ."</item>
+        <item>"Chưa cập nhật được hồ sơ. Kiểm tra kết nối rồi thử lại."</item>
+        <item>"Không xử lý được ảnh. Chọn ảnh khác, tối đa 12 MB."</item>
+        <item>"Mã OTP 6 số"</item>
+        <item>"Mật khẩu hiện tại"</item>
+        <item>"Mật khẩu mới"</item>
+        <item>"Nhập lại mật khẩu mới"</item>
+        <item>"Nhập lại mật khẩu"</item>
+        <item>"Gửi / gửi lại OTP email"</item>
+        <item>"Gửi / gửi lại mã OTP"</item>
+        <item>"Đã gửi mã OTP. Mã có hiệu lực 10 phút."</item>
+        <item>"Mật khẩu nhập lại chưa khớp"</item>
+        <item>"Nhập mã OTP gồm 6 số từ email"</item>
+        <item>"Đã đổi mật khẩu và xác thực email"</item>
+        <item>"Đã gửi mã xác thực email"</item>
+        <item>"Nhập mã OTP 6 số"</item>
+        <item>"Đã xác thực email"</item>
+        <item>"Nhập email đã đăng ký với tài khoản Dev để nhận OTP đặt lại mật khẩu."</item>
+        <item>"Email đã đăng ký"</item>
+        <item>"Gửi mã OTP"</item>
+        <item>"Nhập email hợp lệ"</item>
+        <item>"Nếu email hợp lệ, mã OTP sẽ được gửi. Kiểm tra cả thư rác."</item>
+        <item>"Lưu mật khẩu mới"</item>
+        <item>"Gửi lại OTP"</item>
+        <item>"Nếu email hợp lệ, mã OTP đã được gửi"</item>
+        <item>"Đã đặt lại mật khẩu. Đăng nhập bằng mật khẩu mới."</item>
+        <item>"Đăng xuất sẽ thu hồi các phiên đăng nhập cũ của tài khoản."</item>
+        <item>"Xóa phiên trên thiết bị này"</item>
+        <item>"Đã đăng xuất"</item>
+        <item>"Đổi mật khẩu &amp; xác thực email"</item>
+        <item>"(đã xác thực)"</item>
+        <item>"email đã đăng ký"</item>
+        <item>"Cấu hình hoặc phiên đăng nhập đã thay đổi. Thực hiện lại thao tác."</item>
+        <item>"Server trả phiên đăng nhập thiếu dữ liệu."</item>
+        <item>"Chưa kết nối được server. Kiểm tra kết nối rồi thử lại."</item>
+        <item>"Đóng"</item>
+        <item>"Hủy"</item>
+        <item>"Áp dụng"</item>
+        <item>"Lưu"</item>
+        <item>"Đã hiểu"</item>
+        <item>"Thử lại"</item>
+        <item>"Làm mới"</item>
+        <item>"Đang tải…"</item>
+        <item>"Đang cập nhật…"</item>
+        <item>"Đang lưu…"</item>
+        <item>"Tất cả"</item>
+        <item>"Tất cả →"</item>
+        <item>"Dự án"</item>
+        <item>"Môi trường"</item>
+        <item>"Xếp hạng"</item>
+        <item>"24 giờ"</item>
+        <item>"7 ngày"</item>
+        <item>"30 ngày"</item>
+        <item>"Năm thống kê"</item>
+        <item>"Năm xếp hạng"</item>
+        <item>"Chọn tháng"</item>
+        <item>"Từ ngày"</item>
+        <item>"Đến ngày (bao gồm ngày này)"</item>
+        <item>"Ngày kết thúc cần sau ngày bắt đầu; tối đa 5 năm."</item>
+        <item>"Cả năm"</item>
+        <item>"Theo tháng"</item>
+        <item>"Khoảng ngày"</item>
+        <item>"Đổi khoảng ngày"</item>
+        <item>"Chọn khoảng ngày"</item>
+        <item>"THỜI GIAN &amp; PHẠM VI"</item>
+        <item>"Bức tranh exception theo tác giả chức năng, trong khoảng thời gian bạn chọn."</item>
+        <item>"Kết nối backend để xem Top Dev."</item>
+        <item>"Chưa tải được bảng xếp hạng. Kiểm tra kết nối rồi thử lại."</item>
+        <item>"Cài đặt kết nối"</item>
+        <item>"Chưa có số liệu từ server."</item>
+        <item>"Đang hiển thị lần tải thành công trước."</item>
+        <item>"Chưa xác định tác giả"</item>
+        <item>"Lượt exception"</item>
+        <item>"Đang chờ số liệu từ backend"</item>
+        <item>"  Bảng xếp hạng"</item>
+        <item>"Bảng xếp hạng"</item>
+        <item>"Theo sự cố"</item>
+        <item>"Theo lượt lỗi"</item>
+        <item>"Mỗi nhóm sự cố tính một lần trong khoảng lọc; các lần lặp được cộng vào lượt lỗi."</item>
+        <item>"Đếm từng lượt log hợp lệ sau khi loại lần gửi lại cùng eventId."</item>
+        <item>"Đang tải biểu đồ…"</item>
+        <item>"Chưa có số liệu để vẽ biểu đồ"</item>
+        <item>"Chưa có Dev trong bảng xếp hạng."</item>
+        <item>"Chạm cột để xem số liệu"</item>
+        <item>"Chưa có sự cố xác định được tác giả"</item>
+        <item>"Chi tiết xếp hạng"</item>
+        <item>"Chưa có tài khoản Dev để hiển thị."</item>
+        <item>"Chưa phát sinh lỗi"</item>
+        <item>"Chưa có lỗi"</item>
+        <item>"GIÁM SÁT VẬN HÀNH"</item>
+        <item>"PHÂN TÍCH VẬN HÀNH"</item>
+        <item>"Hiểu nhịp lỗi. Theo dõi hiệu quả xử lý."</item>
+        <item>"Theo dõi exception, mức độ ảnh hưởng và tiến độ xử lý."</item>
+        <item>"● ĐANG CẬP NHẬT"</item>
+        <item>"● ĐÃ KẾT NỐI API"</item>
+        <item>"● ĐÃ KẾT NỐI SERVER"</item>
+        <item>"● CHƯA CÓ DỮ LIỆU MỚI"</item>
+        <item>"Số liệu được lấy từ server LogLens."</item>
+        <item>"Kết nối server để bắt đầu"</item>
+        <item>"Cấu hình URL backend và token tài khoản để tải số liệu thật."</item>
+        <item>"Cấu hình kết nối"</item>
+        <item>"Cấu hình server"</item>
+        <item>"Kết nối server"</item>
+        <item>"Quản lý kết nối và tài khoản"</item>
+        <item>"Chưa thể hiển thị số liệu. Kiểm tra kết nối hoặc API dashboard."</item>
+        <item>"Đang hiển thị lần tải thành công trước; số liệu có thể đã thay đổi."</item>
+        <item>"Đang lấy số liệu tổng quan…"</item>
+        <item>"Chưa có số liệu để hiển thị"</item>
+        <item>"Các thống kê, biểu đồ và lỗi ưu tiên sẽ xuất hiện khi API trả dữ liệu."</item>
+        <item>"TỔNG SỰ CỐ ĐÃ GOM"</item>
+        <item>"Sự cố có lần phát sinh gần nhất trong khoảng đã chọn."</item>
+        <item>"Mới"</item>
+        <item>"Lượt lỗi lặp"</item>
+        <item>"Chưa có thống kê từ server"</item>
+        <item>"Tổng lượt lặp của các sự cố đang lọc"</item>
+        <item>"Không có lỗi trong bộ lọc này"</item>
+        <item>"Thử chọn dự án, môi trường hoặc khoảng thời gian khác."</item>
+        <item>"Mức độ lỗi sau phân tích"</item>
+        <item>"Nghiêm trọng"</item>
+        <item>"Cao"</item>
+        <item>"Trung bình"</item>
+        <item>"Thấp"</item>
+        <item>"Chưa phân loại"</item>
+        <item>"Sự cố theo lần phát sinh gần nhất"</item>
+        <item>"Ưu tiên xử lý"</item>
+        <item>"Không có lỗi cần ưu tiên trong bộ lọc hiện tại."</item>
+        <item>"Chưa có người tiếp nhận"</item>
+        <item>"Xem chẩn đoán →"</item>
+        <item>"LỖI TRONG KHOẢNG ĐÃ CHỌN"</item>
+        <item>"Tỉ lệ đã xử lý"</item>
+        <item>"Chờ số liệu từ server"</item>
+        <item>"Đã phân tích"</item>
+        <item>"Chưa có số liệu"</item>
+        <item>"Nghiêm trọng / Cao"</item>
+        <item>"Theo mức độ phân tích"</item>
+        <item>"Số lỗi theo từng mốc trong khoảng đã chọn."</item>
+        <item>"Chạm biểu đồ để xem số lỗi tại từng mốc."</item>
+        <item>"Cơ cấu mức độ"</item>
+        <item>"Phân loại theo kết quả phân tích lỗi."</item>
+        <item>"Tiến độ xử lý"</item>
+        <item>"Theo trạng thái hiện tại của các lỗi trong bộ lọc."</item>
+        <item>"Phân bố theo dự án"</item>
+        <item>"So sánh số lỗi giữa các dự án trong cùng bộ lọc."</item>
+        <item>"Cấu hình server chưa hợp lệ."</item>
+        <item>"Server đã kết nối, API dashboard chưa được triển khai (404)."</item>
+        <item>"Không tải được dashboard. Kiểm tra kết nối hoặc cấu trúc dữ liệu API."</item>
+        <item>"Server chưa cung cấp dữ liệu biểu đồ."</item>
+        <item>"Không có dữ liệu trong khoảng đã chọn."</item>
+        <item>"Xem danh sách →"</item>
+        <item>"Xu hướng lỗi"</item>
+        <item>"Chưa có dữ liệu từ server"</item>
+        <item>"Không có lỗi trong khoảng đã chọn"</item>
+        <item>"SỐ LỖI"</item>
+        <item>"TỔNG LỖI"</item>
+        <item>"Cơ cấu mức độ: chưa có dữ liệu"</item>
+        <item>"Tiến độ xử lý: chưa có dữ liệu"</item>
+        <item>"Lỗi theo dự án"</item>
+        <item>"Không có lỗi theo dự án"</item>
+        <item>"Server trả trùng trang dữ liệu. Thử làm mới danh sách."</item>
+        <item>"Chưa tải được danh sách. Kiểm tra kết nối và thử lại."</item>
+        <item>"Kết nối server để xem sự cố"</item>
+        <item>"Đang tải danh sách…"</item>
+        <item>"Danh sách sự cố từ server"</item>
+        <item>"Dữ liệu đang hiển thị thuộc lần tải trước."</item>
+        <item>"Không tìm thấy sự cố"</item>
+        <item>"Chưa có lỗi phù hợp với bộ lọc hiện tại."</item>
+        <item>"Đặt lại bộ lọc"</item>
+        <item>"Tải thêm lỗi"</item>
+        <item>"Đã hiển thị hết kết quả theo bộ lọc."</item>
+        <item>"Bộ lọc sự cố"</item>
+        <item>"Lọc thời gian phát sinh / ghi nhận"</item>
+        <item>"Chưa cập nhật được hộp thư; sẽ tự thử lại."</item>
+        <item>"Thông báo thuộc server khác. Chọn lại server trước khi mở."</item>
+        <item>"Chưa đọc được dữ liệu cục bộ"</item>
+        <item>"Dữ liệu cũ được giữ nguyên. Kiểm tra kết nối server để tải lại dữ liệu."</item>
+        <item>"Thông báo thuộc server khác; chọn lại cấu hình server trước khi mở"</item>
+        <item>"Thông báo thiếu mã lỗi hợp lệ"</item>
+        <item>"Đang tải chi tiết lỗi…"</item>
+        <item>"API chưa trả đầy đủ chi tiết đúng lỗi đã chọn"</item>
+        <item>"Lỗi này không còn tồn tại hoặc bạn không có quyền xem. Thông báo vẫn chưa được đánh dấu đã xem."</item>
+        <item>"Chưa tải được chi tiết lỗi. Kiểm tra kết nối rồi thử lại; thông báo vẫn chưa được đánh dấu đã xem."</item>
+        <item>"Chưa mở được chi tiết lỗi"</item>
+        <item>"Chưa lưu được xác nhận đã xem trên thiết bị; mở lại thông báo để thử lại."</item>
+        <item>"Đã mở lỗi. Trạng thái đã xem sẽ tự gửi lại khi đồng bộ."</item>
+        <item>"Chưa xác định"</item>
+        <item>"VỊ TRÍ CODE LIÊN QUAN"</item>
+        <item>"Sao chép vị trí"</item>
+        <item>"Đã sao chép vị trí code"</item>
+        <item>"Nguyên nhân cần kiểm tra"</item>
+        <item>"GỢI Ý CHO NHÓM DEV"</item>
+        <item>"Thu gọn log"</item>
+        <item>"Xem toàn bộ log"</item>
+        <item>"Dấu thời gian ghi nhận"</item>
+        <item>"Nguồn chưa gửi timestamp"</item>
+        <item>"Chưa ghi nhận"</item>
+        <item>"Nhận xử lý"</item>
+        <item>"✓ Đánh dấu đã xử lý"</item>
+        <item>"Mở lại sự cố"</item>
+        <item>"Chia sẻ bản phân tích…"</item>
+        <item>"Chia sẻ bản phân tích"</item>
+        <item>"Mở sự cố"</item>
+        <item>"Thông báo thuộc server khác"</item>
+        <item>"Chưa đồng bộ trạng thái đã đọc; sẽ thử lại khi đồng bộ"</item>
+        <item>"Đang cập nhật server…"</item>
+        <item>"Đã cập nhật trạng thái trên server"</item>
+        <item>"Chưa xác nhận cập nhật"</item>
+        <item>"Kiểm tra kết nối. Tải lại chi tiết hoặc thử lại để xác nhận trạng thái."</item>
+        <item>"Tải lại chi tiết"</item>
+        <item>"Ghi chú xử lý"</item>
+        <item>"Chưa có ghi chú xử lý."</item>
+        <item>"Lưu kết quả kiểm tra, cách khắc phục hoặc thông tin bàn giao bằng tài khoản đang đăng nhập."</item>
+        <item>"Kết quả kiểm tra / cách xử lý…"</item>
+        <item>"Nội dung ghi chú"</item>
+        <item>"Lưu ghi chú"</item>
+        <item>"Đã lưu ghi chú trên server"</item>
+        <item>"Chưa xác nhận lưu ghi chú"</item>
+        <item>"Chưa xác nhận lưu. Bản đang nhập được giữ lại để thử lại."</item>
+        <item>"Danh sách lỗi gửi đến bạn, có log gốc và kết quả AI khi sẵn sàng."</item>
+        <item>"Đăng nhập để xem thông báo"</item>
+        <item>"Kết nối &amp; nhận noti tự động"</item>
+        <item>"API trả trùng thông báo. Thử làm mới."</item>
+        <item>"API lặp trang thông báo. Thử làm mới."</item>
+        <item>"Phiên đăng nhập đã hết hạn hoặc không có quyền xem hộp thư. Đăng nhập lại bằng tài khoản Dev."</item>
+        <item>"Hộp thư chưa sẵn sàng. Kiểm tra cấu hình đăng nhập hoặc kết nối dữ liệu trên server."</item>
+        <item>"Chưa tải được thông báo. Kiểm tra kết nối và thử lại."</item>
+        <item>"Chưa xác nhận đọc tất cả. Thử lại sau."</item>
+        <item>"Hộp thư của bạn"</item>
+        <item>"Thông báo được đánh dấu đã xem theo tài khoản Dev."</item>
+        <item>"Kết nối server để nhận danh sách thông báo."</item>
+        <item>"Chưa xem"</item>
+        <item>"Đã xem"</item>
+        <item>"Đánh dấu tất cả đã xem"</item>
+        <item>"Đang hiển thị lần tải trước."</item>
+        <item>"● Chưa xem"</item>
+        <item>"Mở chi tiết lỗi &amp; AI"</item>
+        <item>"Chưa có thông báo"</item>
+        <item>"Tải thêm thông báo"</item>
+        <item>"đã xem"</item>
+        <item>"chưa xem"</item>
+        <item>"Đang nhận cảnh báo server"</item>
+        <item>"Kết nối luồng tự động"</item>
+        <item>"Chưa đồng bộ server"</item>
+        <item>"Kiểm tra kết nối API"</item>
+        <item>"Dừng nhận noti tự động"</item>
+        <item>"Bật nhận noti tự động"</item>
+        <item>"Đồng bộ ngay"</item>
+        <item>"Đã có SDK; chờ cấu hình Firebase và backend đăng ký thiết bị"</item>
+        <item>"Bản app này chưa có Firebase; cần cài bản đã cấu hình để nhận push."</item>
+        <item>"Tắt push FCM"</item>
+        <item>"Bật / đăng ký push FCM"</item>
+        <item>"Đang kiểm tra kết nối server…"</item>
+        <item>"Đã kết nối server"</item>
+        <item>"Chưa kết nối được server"</item>
+        <item>"Tài khoản / Đổi mật khẩu"</item>
+        <item>"Đăng nhập Dev / Quên mật khẩu"</item>
+        <item>"Dùng server localhost"</item>
+        <item>"CHU KỲ ĐỒNG BỘ (GIÂY)"</item>
+        <item>"Chu kỳ polling (5–300 giây)"</item>
+        <item>"App nhận thông báo từ hộp thư server. JWT được cập nhật sau khi đăng nhập."</item>
+        <item>"Kết nối server LogLensApp"</item>
+        <item>"Nhập từ 5 đến 300 giây"</item>
+        <item>"Cho phép thông báo LogLensApp"</item>
+        <item>"Bật quyền thông báo và kênh Chẩn đoán lỗi mới để nhận noti."</item>
+        <item>"Để sau"</item>
+        <item>"Mở cài đặt"</item>
+        <item>"Chưa bật được phiên nhận. Mở app và thử lại."</item>
+        <item>"Chưa có quyền hiện noti. Vẫn có thể dùng Đồng bộ ngay để xem sự cố trong app."</item>
+        <item>"Đang cập nhật hộp thư server…"</item>
+        <item>"Không kết nối được"</item>
+        <item>"Chưa đồng bộ được. Kiểm tra kết nối và phiên đăng nhập Dev."</item>
+        <item>"vừa xong"</item>
+        <item>"Cơ cấu loại exception"</item>
+        <item>"LƯỢT LỖI"</item>
+        <item>"Chưa tải được thống kê. Kiểm tra kết nối hoặc dữ liệu trả về từ server."</item>
+        <item>"Theo dõi loại lỗi, nhịp phát sinh từng tháng và các lỗi xuất hiện thường xuyên."</item>
+        <item>"Nhiều lỗi trước"</item>
+        <item>"Ít lỗi trước"</item>
+        <item>"Kết nối server để tải thống kê."</item>
+        <item>"Chưa có số liệu. Thử lại sau khi kiểm tra kết nối/đăng nhập."</item>
+        <item>"Cấu hình / Đăng nhập"</item>
+        <item>"Xem danh sách lỗi trong bộ lọc →"</item>
+        <item>"Dữ liệu tiếp nhận trong năm theo bộ lọc đã chọn."</item>
+        <item>"Loại exception"</item>
+        <item>"Dự án phát sinh lỗi"</item>
+        <item>"Lỗi theo tháng"</item>
+        <item>"Chưa có lỗi trong năm đã chọn"</item>
+        <item>"Cơ cấu loại lỗi"</item>
+        <item>"Phân loại theo exception gốc. Chạm một loại để lọc toàn bộ thống kê."</item>
+        <item>"Chưa có loại lỗi trong bộ lọc này."</item>
+        <item>"Thu gọn chú giải"</item>
+        <item>"Xem tất cả loại lỗi"</item>
+        <item>"Xếp hạng dự án"</item>
+        <item>"Dự án nhiều lỗi trước"</item>
+        <item>"Dự án ít lỗi trước"</item>
+        <item>"Đang tải xếp hạng…"</item>
+        <item>"Chưa có số liệu xếp hạng."</item>
+        <item>"Chưa có dự án phù hợp."</item>
+        <item>"Xem thêm dự án"</item>
+        <item>"Lỗi xuất hiện thường xuyên"</item>
+        <item>"Top 10 nhóm lặp: cùng dự án, môi trường, exception và vị trí code."</item>
+        <item>"Chưa có số liệu lỗi lặp."</item>
+        <item>"Chưa có nhóm lỗi xuất hiện từ 2 lần trong bộ lọc này."</item>
+        <item>"Chưa xác định vị trí code"</item>
+        <item>"Chi tiết lỗi đại diện &amp; AI →"</item>
+        <item>"Đã phân tích: {0}"</item>
+        <item>"Cập nhật: {0}"</item>
+        <item>"Cập nhật {0}"</item>
+        <item>"Dự án: {0}"</item>
+        <item>"Môi trường: {0}"</item>
+        <item>"Xếp hạng: {0}"</item>
+        <item>"Năm: {0}"</item>
+        <item>"Năm {0}"</item>
+        <item>"Tháng {0}"</item>
+        <item>"Dự án #{0}"</item>
+        <item>"Sự cố #{0}"</item>
+        <item>"Loại: {0}"</item>
+        <item>"Mã Dev: {0}"</item>
+        <item>"Đã tải {0} lỗi · Lỗi được ghi nhận mới nhất trước"</item>
+        <item>"Hộp thư · {0} chưa xem"</item>
+        <item>"Gửi đến {0}"</item>
+        <item>"Đã xem lúc: {0}"</item>
+        <item>"Bản xem trước · {0}"</item>
+        <item>"Chưa đồng bộ: {0}"</item>
+        <item>"Đồng bộ gần nhất: {0}"</item>
+        <item>"Đã cập nhật hộp thư · {0} thông báo"</item>
+        <item>"{0} phút trước"</item>
+        <item>"{0} giờ trước"</item>
+        <item>"{0} sự cố"</item>
+        <item>"{0} lượt"</item>
+        <item>"{0} lỗi"</item>
+        <item>"{0} lượt lỗi"</item>
+        <item>"{0} tổng lỗi"</item>
+        <item>"{0} đã xử lý  ·  {1} cần xử lý"</item>
+        <item>"TỔNG LƯỢT LỖI · {0}"</item>
+        <item>"Tháng nhiều lỗi nhất: {0} · {1}"</item>
+        <item>"Phát sinh gần nhất: {0}"</item>
+        <item>"Đỉnh: {0}"</item>
+        <item>"12 tháng của năm {0}. Chạm biểu đồ để xem số lỗi tại từng tháng."</item>
+        <item>"Đã ghi nhận {0}"</item>
+        <item>"Ảnh đại diện {0}"</item>
+        <item>"Xem hồ sơ cá nhân của {0}"</item>
+        <item>"{0} · Bạn"</item>
+        <item>"{0} sự cố · {1}"</item>
+        <item>"Đang hiển thị Top 20 / {0} Dev. Số tổng phía trên bao gồm toàn bộ Dev."</item>
+        <item>"Chưa xác định Dev"</item>
+        <item>"Có lỗi hệ thống"</item>
+        <item>"Có lỗi {0} · {1}"</item>
+        <item>"Có lỗi {0}"</item>
+        <item>"Dev: {0} · Nhấn để xem chi tiết"</item>
+        <item>"Chưa xác định Dev · Nhấn để xem chi tiết"</item>
+        <item>"LogLens đang nhận thông báo"</item>
+        <item>"Đang kết nối máy chủ"</item>
+        <item>"Thông báo lỗi mới"</item>
+        <item>"Kết nối server LogLens"</item>
+    </string-array>
+    <string-array name="ui_text_target">
+        <item>"Tổng quan"</item>
+        <item>"Sự cố"</item>
+        <item>"Danh sách sự cố"</item>
+        <item>"Thống kê"</item>
+        <item>"Thông báo"</item>
+        <item>"Cá nhân"</item>
+        <item>"Top Dev"</item>
+        <item>"Hồ sơ cá nhân"</item>
+        <item>"Cài đặt"</item>
+        <item>"Thông báo, ngôn ngữ và cỡ chữ"</item>
+        <item>"Đổi mật khẩu"</item>
+        <item>"Đăng xuất"</item>
+        <item>"Đăng nhập"</item>
+        <item>"Đăng nhập lại"</item>
+        <item>"Quên mật khẩu"</item>
+        <item>"Đặt lại mật khẩu"</item>
+        <item>"Xác thực email"</item>
+        <item>"Xác thực"</item>
+        <item>"Tài khoản Dev"</item>
+        <item>"Mở menu tài khoản"</item>
+        <item>"Mở menu cá nhân"</item>
+        <item>"Menu cá nhân"</item>
+        <item>"Đóng menu"</item>
+        <item>"QUẢN LÝ TÀI KHOẢN"</item>
+        <item>"PHÂN TÍCH LỖI"</item>
+        <item>"PTDV · GIÁM SÁT EXCEPTION"</item>
+        <item>"Quản trị viên"</item>
+        <item>"Lập trình viên"</item>
+        <item>"THÔNG TIN CÁ NHÂN"</item>
+        <item>"TÀI KHOẢN"</item>
+        <item>"Mã Dev"</item>
+        <item>"Tên đăng nhập"</item>
+        <item>"Số điện thoại"</item>
+        <item>"Vai trò"</item>
+        <item>"Tham gia từ"</item>
+        <item>"Đăng nhập gần nhất"</item>
+        <item>"Xác nhận bằng mã OTP email"</item>
+        <item>"Email đã được xác thực"</item>
+        <item>"Xác nhận email nhận mã OTP"</item>
+        <item>"Thông tin tài khoản của bạn"</item>
+        <item>"Chưa cập nhật được hồ sơ"</item>
+        <item>"Chỉnh sửa"</item>
+        <item>"Đổi ảnh đại diện"</item>
+        <item>"Lỗi đã xử lý"</item>
+        <item>"Đang xử lý"</item>
+        <item>"Chưa xử lý"</item>
+        <item>"Đã xử lý"</item>
+        <item>"Chưa cập nhật"</item>
+        <item>"Họ tên"</item>
+        <item>"Họ tên Dev"</item>
+        <item>"Nhập số điện thoại"</item>
+        <item>"Tên đăng nhập và email do quản trị viên cấp."</item>
+        <item>"Chỉnh sửa hồ sơ"</item>
+        <item>"Lưu thay đổi"</item>
+        <item>"Nhập họ tên"</item>
+        <item>"Nhập số điện thoại hợp lệ"</item>
+        <item>"Đang lưu hồ sơ…"</item>
+        <item>"Đã cập nhật hồ sơ"</item>
+        <item>"Chọn ảnh từ thiết bị"</item>
+        <item>"Xóa ảnh đại diện"</item>
+        <item>"Ảnh đại diện"</item>
+        <item>"Đang xóa ảnh…"</item>
+        <item>"Đã xóa ảnh đại diện"</item>
+        <item>"Chưa mở được thư viện ảnh."</item>
+        <item>"Đang cập nhật ảnh…"</item>
+        <item>"Đã cập nhật ảnh đại diện"</item>
+        <item>"Đang cập nhật hồ sơ…"</item>
+        <item>"Cấu hình kết nối chưa hợp lệ."</item>
+        <item>"Server trả hồ sơ chưa hợp lệ."</item>
+        <item>"Chưa cập nhật được hồ sơ. Kiểm tra kết nối rồi thử lại."</item>
+        <item>"Không xử lý được ảnh. Chọn ảnh khác, tối đa 12 MB."</item>
+        <item>"Mã OTP 6 số"</item>
+        <item>"Mật khẩu hiện tại"</item>
+        <item>"Mật khẩu mới"</item>
+        <item>"Nhập lại mật khẩu mới"</item>
+        <item>"Nhập lại mật khẩu"</item>
+        <item>"Gửi / gửi lại OTP email"</item>
+        <item>"Gửi / gửi lại mã OTP"</item>
+        <item>"Đã gửi mã OTP. Mã có hiệu lực 10 phút."</item>
+        <item>"Mật khẩu nhập lại chưa khớp"</item>
+        <item>"Nhập mã OTP gồm 6 số từ email"</item>
+        <item>"Đã đổi mật khẩu và xác thực email"</item>
+        <item>"Đã gửi mã xác thực email"</item>
+        <item>"Nhập mã OTP 6 số"</item>
+        <item>"Đã xác thực email"</item>
+        <item>"Nhập email đã đăng ký với tài khoản Dev để nhận OTP đặt lại mật khẩu."</item>
+        <item>"Email đã đăng ký"</item>
+        <item>"Gửi mã OTP"</item>
+        <item>"Nhập email hợp lệ"</item>
+        <item>"Nếu email hợp lệ, mã OTP sẽ được gửi. Kiểm tra cả thư rác."</item>
+        <item>"Lưu mật khẩu mới"</item>
+        <item>"Gửi lại OTP"</item>
+        <item>"Nếu email hợp lệ, mã OTP đã được gửi"</item>
+        <item>"Đã đặt lại mật khẩu. Đăng nhập bằng mật khẩu mới."</item>
+        <item>"Đăng xuất sẽ thu hồi các phiên đăng nhập cũ của tài khoản."</item>
+        <item>"Xóa phiên trên thiết bị này"</item>
+        <item>"Đã đăng xuất"</item>
+        <item>"Đổi mật khẩu &amp; xác thực email"</item>
+        <item>"(đã xác thực)"</item>
+        <item>"email đã đăng ký"</item>
+        <item>"Cấu hình hoặc phiên đăng nhập đã thay đổi. Thực hiện lại thao tác."</item>
+        <item>"Server trả phiên đăng nhập thiếu dữ liệu."</item>
+        <item>"Chưa kết nối được server. Kiểm tra kết nối rồi thử lại."</item>
+        <item>"Đóng"</item>
+        <item>"Hủy"</item>
+        <item>"Áp dụng"</item>
+        <item>"Lưu"</item>
+        <item>"Đã hiểu"</item>
+        <item>"Thử lại"</item>
+        <item>"Làm mới"</item>
+        <item>"Đang tải…"</item>
+        <item>"Đang cập nhật…"</item>
+        <item>"Đang lưu…"</item>
+        <item>"Tất cả"</item>
+        <item>"Tất cả →"</item>
+        <item>"Dự án"</item>
+        <item>"Môi trường"</item>
+        <item>"Xếp hạng"</item>
+        <item>"24 giờ"</item>
+        <item>"7 ngày"</item>
+        <item>"30 ngày"</item>
+        <item>"Năm thống kê"</item>
+        <item>"Năm xếp hạng"</item>
+        <item>"Chọn tháng"</item>
+        <item>"Từ ngày"</item>
+        <item>"Đến ngày (bao gồm ngày này)"</item>
+        <item>"Ngày kết thúc cần sau ngày bắt đầu; tối đa 5 năm."</item>
+        <item>"Cả năm"</item>
+        <item>"Theo tháng"</item>
+        <item>"Khoảng ngày"</item>
+        <item>"Đổi khoảng ngày"</item>
+        <item>"Chọn khoảng ngày"</item>
+        <item>"THỜI GIAN &amp; PHẠM VI"</item>
+        <item>"Bức tranh exception theo tác giả chức năng, trong khoảng thời gian bạn chọn."</item>
+        <item>"Kết nối backend để xem Top Dev."</item>
+        <item>"Chưa tải được bảng xếp hạng. Kiểm tra kết nối rồi thử lại."</item>
+        <item>"Cài đặt kết nối"</item>
+        <item>"Chưa có số liệu từ server."</item>
+        <item>"Đang hiển thị lần tải thành công trước."</item>
+        <item>"Chưa xác định tác giả"</item>
+        <item>"Lượt exception"</item>
+        <item>"Đang chờ số liệu từ backend"</item>
+        <item>"  Bảng xếp hạng"</item>
+        <item>"Bảng xếp hạng"</item>
+        <item>"Theo sự cố"</item>
+        <item>"Theo lượt lỗi"</item>
+        <item>"Mỗi nhóm sự cố tính một lần trong khoảng lọc; các lần lặp được cộng vào lượt lỗi."</item>
+        <item>"Đếm từng lượt log hợp lệ sau khi loại lần gửi lại cùng eventId."</item>
+        <item>"Đang tải biểu đồ…"</item>
+        <item>"Chưa có số liệu để vẽ biểu đồ"</item>
+        <item>"Chưa có Dev trong bảng xếp hạng."</item>
+        <item>"Chạm cột để xem số liệu"</item>
+        <item>"Chưa có sự cố xác định được tác giả"</item>
+        <item>"Chi tiết xếp hạng"</item>
+        <item>"Chưa có tài khoản Dev để hiển thị."</item>
+        <item>"Chưa phát sinh lỗi"</item>
+        <item>"Chưa có lỗi"</item>
+        <item>"GIÁM SÁT VẬN HÀNH"</item>
+        <item>"PHÂN TÍCH VẬN HÀNH"</item>
+        <item>"Hiểu nhịp lỗi. Theo dõi hiệu quả xử lý."</item>
+        <item>"Theo dõi exception, mức độ ảnh hưởng và tiến độ xử lý."</item>
+        <item>"● ĐANG CẬP NHẬT"</item>
+        <item>"● ĐÃ KẾT NỐI API"</item>
+        <item>"● ĐÃ KẾT NỐI SERVER"</item>
+        <item>"● CHƯA CÓ DỮ LIỆU MỚI"</item>
+        <item>"Số liệu được lấy từ server LogLens."</item>
+        <item>"Kết nối server để bắt đầu"</item>
+        <item>"Cấu hình URL backend và token tài khoản để tải số liệu thật."</item>
+        <item>"Cấu hình kết nối"</item>
+        <item>"Cấu hình server"</item>
+        <item>"Kết nối server"</item>
+        <item>"Quản lý kết nối và tài khoản"</item>
+        <item>"Chưa thể hiển thị số liệu. Kiểm tra kết nối hoặc API dashboard."</item>
+        <item>"Đang hiển thị lần tải thành công trước; số liệu có thể đã thay đổi."</item>
+        <item>"Đang lấy số liệu tổng quan…"</item>
+        <item>"Chưa có số liệu để hiển thị"</item>
+        <item>"Các thống kê, biểu đồ và lỗi ưu tiên sẽ xuất hiện khi API trả dữ liệu."</item>
+        <item>"TỔNG SỰ CỐ ĐÃ GOM"</item>
+        <item>"Sự cố có lần phát sinh gần nhất trong khoảng đã chọn."</item>
+        <item>"Mới"</item>
+        <item>"Lượt lỗi lặp"</item>
+        <item>"Chưa có thống kê từ server"</item>
+        <item>"Tổng lượt lặp của các sự cố đang lọc"</item>
+        <item>"Không có lỗi trong bộ lọc này"</item>
+        <item>"Thử chọn dự án, môi trường hoặc khoảng thời gian khác."</item>
+        <item>"Mức độ lỗi sau phân tích"</item>
+        <item>"Nghiêm trọng"</item>
+        <item>"Cao"</item>
+        <item>"Trung bình"</item>
+        <item>"Thấp"</item>
+        <item>"Chưa phân loại"</item>
+        <item>"Sự cố theo lần phát sinh gần nhất"</item>
+        <item>"Ưu tiên xử lý"</item>
+        <item>"Không có lỗi cần ưu tiên trong bộ lọc hiện tại."</item>
+        <item>"Chưa có người tiếp nhận"</item>
+        <item>"Xem chẩn đoán →"</item>
+        <item>"LỖI TRONG KHOẢNG ĐÃ CHỌN"</item>
+        <item>"Tỉ lệ đã xử lý"</item>
+        <item>"Chờ số liệu từ server"</item>
+        <item>"Đã phân tích"</item>
+        <item>"Chưa có số liệu"</item>
+        <item>"Nghiêm trọng / Cao"</item>
+        <item>"Theo mức độ phân tích"</item>
+        <item>"Số lỗi theo từng mốc trong khoảng đã chọn."</item>
+        <item>"Chạm biểu đồ để xem số lỗi tại từng mốc."</item>
+        <item>"Cơ cấu mức độ"</item>
+        <item>"Phân loại theo kết quả phân tích lỗi."</item>
+        <item>"Tiến độ xử lý"</item>
+        <item>"Theo trạng thái hiện tại của các lỗi trong bộ lọc."</item>
+        <item>"Phân bố theo dự án"</item>
+        <item>"So sánh số lỗi giữa các dự án trong cùng bộ lọc."</item>
+        <item>"Cấu hình server chưa hợp lệ."</item>
+        <item>"Server đã kết nối, API dashboard chưa được triển khai (404)."</item>
+        <item>"Không tải được dashboard. Kiểm tra kết nối hoặc cấu trúc dữ liệu API."</item>
+        <item>"Server chưa cung cấp dữ liệu biểu đồ."</item>
+        <item>"Không có dữ liệu trong khoảng đã chọn."</item>
+        <item>"Xem danh sách →"</item>
+        <item>"Xu hướng lỗi"</item>
+        <item>"Chưa có dữ liệu từ server"</item>
+        <item>"Không có lỗi trong khoảng đã chọn"</item>
+        <item>"SỐ LỖI"</item>
+        <item>"TỔNG LỖI"</item>
+        <item>"Cơ cấu mức độ: chưa có dữ liệu"</item>
+        <item>"Tiến độ xử lý: chưa có dữ liệu"</item>
+        <item>"Lỗi theo dự án"</item>
+        <item>"Không có lỗi theo dự án"</item>
+        <item>"Server trả trùng trang dữ liệu. Thử làm mới danh sách."</item>
+        <item>"Chưa tải được danh sách. Kiểm tra kết nối và thử lại."</item>
+        <item>"Kết nối server để xem sự cố"</item>
+        <item>"Đang tải danh sách…"</item>
+        <item>"Danh sách sự cố từ server"</item>
+        <item>"Dữ liệu đang hiển thị thuộc lần tải trước."</item>
+        <item>"Không tìm thấy sự cố"</item>
+        <item>"Chưa có lỗi phù hợp với bộ lọc hiện tại."</item>
+        <item>"Đặt lại bộ lọc"</item>
+        <item>"Tải thêm lỗi"</item>
+        <item>"Đã hiển thị hết kết quả theo bộ lọc."</item>
+        <item>"Bộ lọc sự cố"</item>
+        <item>"Lọc thời gian phát sinh / ghi nhận"</item>
+        <item>"Chưa cập nhật được hộp thư; sẽ tự thử lại."</item>
+        <item>"Thông báo thuộc server khác. Chọn lại server trước khi mở."</item>
+        <item>"Chưa đọc được dữ liệu cục bộ"</item>
+        <item>"Dữ liệu cũ được giữ nguyên. Kiểm tra kết nối server để tải lại dữ liệu."</item>
+        <item>"Thông báo thuộc server khác; chọn lại cấu hình server trước khi mở"</item>
+        <item>"Thông báo thiếu mã lỗi hợp lệ"</item>
+        <item>"Đang tải chi tiết lỗi…"</item>
+        <item>"API chưa trả đầy đủ chi tiết đúng lỗi đã chọn"</item>
+        <item>"Lỗi này không còn tồn tại hoặc bạn không có quyền xem. Thông báo vẫn chưa được đánh dấu đã xem."</item>
+        <item>"Chưa tải được chi tiết lỗi. Kiểm tra kết nối rồi thử lại; thông báo vẫn chưa được đánh dấu đã xem."</item>
+        <item>"Chưa mở được chi tiết lỗi"</item>
+        <item>"Chưa lưu được xác nhận đã xem trên thiết bị; mở lại thông báo để thử lại."</item>
+        <item>"Đã mở lỗi. Trạng thái đã xem sẽ tự gửi lại khi đồng bộ."</item>
+        <item>"Chưa xác định"</item>
+        <item>"VỊ TRÍ CODE LIÊN QUAN"</item>
+        <item>"Sao chép vị trí"</item>
+        <item>"Đã sao chép vị trí code"</item>
+        <item>"Nguyên nhân cần kiểm tra"</item>
+        <item>"GỢI Ý CHO NHÓM DEV"</item>
+        <item>"Thu gọn log"</item>
+        <item>"Xem toàn bộ log"</item>
+        <item>"Dấu thời gian ghi nhận"</item>
+        <item>"Nguồn chưa gửi timestamp"</item>
+        <item>"Chưa ghi nhận"</item>
+        <item>"Nhận xử lý"</item>
+        <item>"✓ Đánh dấu đã xử lý"</item>
+        <item>"Mở lại sự cố"</item>
+        <item>"Chia sẻ bản phân tích…"</item>
+        <item>"Chia sẻ bản phân tích"</item>
+        <item>"Mở sự cố"</item>
+        <item>"Thông báo thuộc server khác"</item>
+        <item>"Chưa đồng bộ trạng thái đã đọc; sẽ thử lại khi đồng bộ"</item>
+        <item>"Đang cập nhật server…"</item>
+        <item>"Đã cập nhật trạng thái trên server"</item>
+        <item>"Chưa xác nhận cập nhật"</item>
+        <item>"Kiểm tra kết nối. Tải lại chi tiết hoặc thử lại để xác nhận trạng thái."</item>
+        <item>"Tải lại chi tiết"</item>
+        <item>"Ghi chú xử lý"</item>
+        <item>"Chưa có ghi chú xử lý."</item>
+        <item>"Lưu kết quả kiểm tra, cách khắc phục hoặc thông tin bàn giao bằng tài khoản đang đăng nhập."</item>
+        <item>"Kết quả kiểm tra / cách xử lý…"</item>
+        <item>"Nội dung ghi chú"</item>
+        <item>"Lưu ghi chú"</item>
+        <item>"Đã lưu ghi chú trên server"</item>
+        <item>"Chưa xác nhận lưu ghi chú"</item>
+        <item>"Chưa xác nhận lưu. Bản đang nhập được giữ lại để thử lại."</item>
+        <item>"Danh sách lỗi gửi đến bạn, có log gốc và kết quả AI khi sẵn sàng."</item>
+        <item>"Đăng nhập để xem thông báo"</item>
+        <item>"Kết nối &amp; nhận noti tự động"</item>
+        <item>"API trả trùng thông báo. Thử làm mới."</item>
+        <item>"API lặp trang thông báo. Thử làm mới."</item>
+        <item>"Phiên đăng nhập đã hết hạn hoặc không có quyền xem hộp thư. Đăng nhập lại bằng tài khoản Dev."</item>
+        <item>"Hộp thư chưa sẵn sàng. Kiểm tra cấu hình đăng nhập hoặc kết nối dữ liệu trên server."</item>
+        <item>"Chưa tải được thông báo. Kiểm tra kết nối và thử lại."</item>
+        <item>"Chưa xác nhận đọc tất cả. Thử lại sau."</item>
+        <item>"Hộp thư của bạn"</item>
+        <item>"Thông báo được đánh dấu đã xem theo tài khoản Dev."</item>
+        <item>"Kết nối server để nhận danh sách thông báo."</item>
+        <item>"Chưa xem"</item>
+        <item>"Đã xem"</item>
+        <item>"Đánh dấu tất cả đã xem"</item>
+        <item>"Đang hiển thị lần tải trước."</item>
+        <item>"● Chưa xem"</item>
+        <item>"Mở chi tiết lỗi &amp; AI"</item>
+        <item>"Chưa có thông báo"</item>
+        <item>"Tải thêm thông báo"</item>
+        <item>"đã xem"</item>
+        <item>"chưa xem"</item>
+        <item>"Đang nhận cảnh báo server"</item>
+        <item>"Kết nối luồng tự động"</item>
+        <item>"Chưa đồng bộ server"</item>
+        <item>"Kiểm tra kết nối API"</item>
+        <item>"Dừng nhận noti tự động"</item>
+        <item>"Bật nhận noti tự động"</item>
+        <item>"Đồng bộ ngay"</item>
+        <item>"Đã có SDK; chờ cấu hình Firebase và backend đăng ký thiết bị"</item>
+        <item>"Bản app này chưa có Firebase; cần cài bản đã cấu hình để nhận push."</item>
+        <item>"Tắt push FCM"</item>
+        <item>"Bật / đăng ký push FCM"</item>
+        <item>"Đang kiểm tra kết nối server…"</item>
+        <item>"Đã kết nối server"</item>
+        <item>"Chưa kết nối được server"</item>
+        <item>"Tài khoản / Đổi mật khẩu"</item>
+        <item>"Đăng nhập Dev / Quên mật khẩu"</item>
+        <item>"Dùng server localhost"</item>
+        <item>"CHU KỲ ĐỒNG BỘ (GIÂY)"</item>
+        <item>"Chu kỳ polling (5–300 giây)"</item>
+        <item>"App nhận thông báo từ hộp thư server. JWT được cập nhật sau khi đăng nhập."</item>
+        <item>"Kết nối server LogLensApp"</item>
+        <item>"Nhập từ 5 đến 300 giây"</item>
+        <item>"Cho phép thông báo LogLensApp"</item>
+        <item>"Bật quyền thông báo và kênh Chẩn đoán lỗi mới để nhận noti."</item>
+        <item>"Để sau"</item>
+        <item>"Mở cài đặt"</item>
+        <item>"Chưa bật được phiên nhận. Mở app và thử lại."</item>
+        <item>"Chưa có quyền hiện noti. Vẫn có thể dùng Đồng bộ ngay để xem sự cố trong app."</item>
+        <item>"Đang cập nhật hộp thư server…"</item>
+        <item>"Không kết nối được"</item>
+        <item>"Chưa đồng bộ được. Kiểm tra kết nối và phiên đăng nhập Dev."</item>
+        <item>"vừa xong"</item>
+        <item>"Cơ cấu loại exception"</item>
+        <item>"LƯỢT LỖI"</item>
+        <item>"Chưa tải được thống kê. Kiểm tra kết nối hoặc dữ liệu trả về từ server."</item>
+        <item>"Theo dõi loại lỗi, nhịp phát sinh từng tháng và các lỗi xuất hiện thường xuyên."</item>
+        <item>"Nhiều lỗi trước"</item>
+        <item>"Ít lỗi trước"</item>
+        <item>"Kết nối server để tải thống kê."</item>
+        <item>"Chưa có số liệu. Thử lại sau khi kiểm tra kết nối/đăng nhập."</item>
+        <item>"Cấu hình / Đăng nhập"</item>
+        <item>"Xem danh sách lỗi trong bộ lọc →"</item>
+        <item>"Dữ liệu tiếp nhận trong năm theo bộ lọc đã chọn."</item>
+        <item>"Loại exception"</item>
+        <item>"Dự án phát sinh lỗi"</item>
+        <item>"Lỗi theo tháng"</item>
+        <item>"Chưa có lỗi trong năm đã chọn"</item>
+        <item>"Cơ cấu loại lỗi"</item>
+        <item>"Phân loại theo exception gốc. Chạm một loại để lọc toàn bộ thống kê."</item>
+        <item>"Chưa có loại lỗi trong bộ lọc này."</item>
+        <item>"Thu gọn chú giải"</item>
+        <item>"Xem tất cả loại lỗi"</item>
+        <item>"Xếp hạng dự án"</item>
+        <item>"Dự án nhiều lỗi trước"</item>
+        <item>"Dự án ít lỗi trước"</item>
+        <item>"Đang tải xếp hạng…"</item>
+        <item>"Chưa có số liệu xếp hạng."</item>
+        <item>"Chưa có dự án phù hợp."</item>
+        <item>"Xem thêm dự án"</item>
+        <item>"Lỗi xuất hiện thường xuyên"</item>
+        <item>"Top 10 nhóm lặp: cùng dự án, môi trường, exception và vị trí code."</item>
+        <item>"Chưa có số liệu lỗi lặp."</item>
+        <item>"Chưa có nhóm lỗi xuất hiện từ 2 lần trong bộ lọc này."</item>
+        <item>"Chưa xác định vị trí code"</item>
+        <item>"Chi tiết lỗi đại diện &amp; AI →"</item>
+        <item>"Đã phân tích: {0}"</item>
+        <item>"Cập nhật: {0}"</item>
+        <item>"Cập nhật {0}"</item>
+        <item>"Dự án: {0}"</item>
+        <item>"Môi trường: {0}"</item>
+        <item>"Xếp hạng: {0}"</item>
+        <item>"Năm: {0}"</item>
+        <item>"Năm {0}"</item>
+        <item>"Tháng {0}"</item>
+        <item>"Dự án #{0}"</item>
+        <item>"Sự cố #{0}"</item>
+        <item>"Loại: {0}"</item>
+        <item>"Mã Dev: {0}"</item>
+        <item>"Đã tải {0} lỗi · Lỗi được ghi nhận mới nhất trước"</item>
+        <item>"Hộp thư · {0} chưa xem"</item>
+        <item>"Gửi đến {0}"</item>
+        <item>"Đã xem lúc: {0}"</item>
+        <item>"Bản xem trước · {0}"</item>
+        <item>"Chưa đồng bộ: {0}"</item>
+        <item>"Đồng bộ gần nhất: {0}"</item>
+        <item>"Đã cập nhật hộp thư · {0} thông báo"</item>
+        <item>"{0} phút trước"</item>
+        <item>"{0} giờ trước"</item>
+        <item>"{0} sự cố"</item>
+        <item>"{0} lượt"</item>
+        <item>"{0} lỗi"</item>
+        <item>"{0} lượt lỗi"</item>
+        <item>"{0} tổng lỗi"</item>
+        <item>"{0} đã xử lý  ·  {1} cần xử lý"</item>
+        <item>"TỔNG LƯỢT LỖI · {0}"</item>
+        <item>"Tháng nhiều lỗi nhất: {0} · {1}"</item>
+        <item>"Phát sinh gần nhất: {0}"</item>
+        <item>"Đỉnh: {0}"</item>
+        <item>"12 tháng của năm {0}. Chạm biểu đồ để xem số lỗi tại từng tháng."</item>
+        <item>"Đã ghi nhận {0}"</item>
+        <item>"Ảnh đại diện {0}"</item>
+        <item>"Xem hồ sơ cá nhân của {0}"</item>
+        <item>"{0} · Bạn"</item>
+        <item>"{0} sự cố · {1}"</item>
+        <item>"Đang hiển thị Top 20 / {0} Dev. Số tổng phía trên bao gồm toàn bộ Dev."</item>
+        <item>"Chưa xác định Dev"</item>
+        <item>"Có lỗi hệ thống"</item>
+        <item>"Có lỗi {0} · {1}"</item>
+        <item>"Có lỗi {0}"</item>
+        <item>"Dev: {0} · Nhấn để xem chi tiết"</item>
+        <item>"Chưa xác định Dev · Nhấn để xem chi tiết"</item>
+        <item>"LogLens đang nhận thông báo"</item>
+        <item>"Đang kết nối máy chủ"</item>
+        <item>"Thông báo lỗi mới"</item>
+        <item>"Kết nối server LogLens"</item>
+    </string-array>
+</resources>

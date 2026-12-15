@@ -1,0 +1,8 @@
+<resources>
+    <string name="notifications_mark_all">Mark all as read</string>
+    <string name="notifications_marking_all">Marking notifications as read…</string>
+    <string name="notifications_view_detail">View details →</string>
+    <string name="notifications_view_detail_accessibility">View error details: %1$s</string>
+    <string name="notifications_load_more">Load more notifications</string>
+    <string name="notifications_retry">Retry</string>
+</resources>

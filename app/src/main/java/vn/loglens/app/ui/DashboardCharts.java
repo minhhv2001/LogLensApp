@@ -24,7 +24,7 @@ final class DashboardCharts {
     float u(float value) { return value * density; }
     void caption(Canvas c, String value, float x, float y, int color, int size, Paint.Align align) {
       paint.setColor(color); paint.setStyle(Paint.Style.FILL); paint.setShader(null); paint.setTypeface(face);
-      paint.setTextSize(u(size)); paint.setTextAlign(align); c.drawText(value,x,y,paint);
+      paint.setTextSize(sp(getContext(),size)); paint.setTextAlign(align); c.drawText(UiText.text(getContext(),value),x,y,paint);
     }
     void empty(Canvas c, String value) { caption(c,value,getWidth()/2f,getHeight()/2f,MUTED,12,Paint.Align.CENTER); }
   }
@@ -71,7 +71,7 @@ final class DashboardCharts {
       int labels=Math.min(4,rows.size());
       for(int n=0;n<labels;n++) {
         int index=labels==1?0:Math.round(n*(rows.size()-1f)/(labels-1));
-        String label=rows.get(index).label;paint.setTextSize(u(10));label=TextUtils.ellipsize(label,paint,(right-left)/Math.max(1,labels-1)-u(4),TextUtils.TruncateAt.END).toString();
+        String label=rows.get(index).label;paint.setTextSize(sp(getContext(),10));label=TextUtils.ellipsize(label,paint,(right-left)/Math.max(1,labels-1)-u(4),TextUtils.TruncateAt.END).toString();
         caption(c,label,x(index,left,right),bottom+u(23),MUTED,10,labels==1?Paint.Align.CENTER:n==0?Paint.Align.LEFT:n==labels-1?Paint.Align.RIGHT:Paint.Align.CENTER);
       }
       if(selected>=0) {
@@ -132,7 +132,7 @@ final class DashboardCharts {
       long maximum=1;for(DashboardData.Bucket b:rows)maximum=Math.max(maximum,b.count);
       float labelWidth=Math.min(u(108),getWidth()*.3f),right=getWidth()-u(40),top=u(4),step=u(43),height=u(12);
       for(int n=0;n<rows.size();n++){
-        DashboardData.Bucket b=rows.get(n);float y=top+step*n;paint.setTextSize(u(11));String name=TextUtils.ellipsize(b.label,paint,labelWidth-u(10),TextUtils.TruncateAt.END).toString();caption(c,name,0,y+height,MUTED,11,Paint.Align.LEFT);
+        DashboardData.Bucket b=rows.get(n);float y=top+step*n;paint.setTextSize(sp(getContext(),11));String name=TextUtils.ellipsize(b.label,paint,labelWidth-u(10),TextUtils.TruncateAt.END).toString();caption(c,name,0,y+height,MUTED,11,Paint.Align.LEFT);
         paint.setColor(CANVAS);c.drawRoundRect(labelWidth,y,right,y+height,u(4),u(4),paint);
         if(b.count>0){paint.setShader(fill);c.drawRoundRect(labelWidth,y,labelWidth+(float)((right-labelWidth)*(double)b.count/maximum),y+height,u(4),u(4),paint);paint.setShader(null);}
         caption(c,number(b.count),getWidth(),y+height,INK,12,Paint.Align.RIGHT);

@@ -75,7 +75,11 @@ public final class ServerConfig {
     if(!installationId(c).equals(response.optString("deviceId"))||token.isEmpty()||expires<=System.currentTimeMillis()||developer.optString("id").isEmpty())throw new org.json.JSONException("Phiên đăng nhập thiếu dữ liệu");
     String previous=profile(c).optString("id","");
     if(!previous.isEmpty()&&!previous.equals(developer.getString("id"))){c.stopService(new android.content.Intent(c,ServerSyncService.class));c.getSystemService(android.app.NotificationManager.class).cancelAll();prefs(c).edit().remove("registeredToken").remove("registeredBase").remove("pushSeen").putBoolean("running",false).apply();}
-    save(c,url(c),token);prefs(c).edit().putString("developerProfile",developer.toString()).putLong("authExpiresAt",expires).putBoolean("serverInbox",true).putLong("authRevision",System.nanoTime()).apply();
+    if(token.contains("\n")||token.contains("\r"))throw new org.json.JSONException("Phiên đăng nhập thiếu dữ liệu");
+    // Commit the replacement token and profile together; listeners never see a half-cleared session.
+    SharedPreferences.Editor editor=prefs(c).edit();if(!key(c).equals(token))editor.remove("registeredToken");
+    editor.putBoolean("configured",true).putString("url",validateUrl(url(c))).putString("key",token)
+        .putString("developerProfile",developer.toString()).putLong("authExpiresAt",expires).putBoolean("serverInbox",true).putLong("authRevision",System.nanoTime()).apply();
   }
   public static synchronized void updateProfile(Context c,org.json.JSONObject profile) throws org.json.JSONException {
     if(!hasSession(c)||!profile(c).getString("id").equals(profile.getString("id")))throw new org.json.JSONException("Hồ sơ không khớp tài khoản đăng nhập");

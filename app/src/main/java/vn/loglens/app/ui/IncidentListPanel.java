@@ -1,6 +1,10 @@
 package vn.loglens.app.ui;
 
 import android.app.Activity;
+import android.view.View;
+import android.view.Gravity;
+import android.widget.*;
+import vn.loglens.app.R;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.LinearLayout;
@@ -46,13 +50,13 @@ final class IncidentListPanel {
     }
   }
   private final Activity activity;
-  private final Runnable settings, reset;
+  private final Runnable reset;
   private final BiConsumer<LinearLayout,Incident> card;
   private final Handler handler=new Handler(Looper.getMainLooper());
   private final ExecutorService executor=Executors.newFixedThreadPool(2);
   private final List<Incident> rows=new ArrayList<>();
   private final Set<String> cursors=new HashSet<>();
-  private LinearLayout target;
+  private LinearLayout target,headingTarget;
   private Filters filters;
   private Map<String,String> parameters;
   private ServerClient api;
@@ -62,22 +66,23 @@ final class IncidentListPanel {
   private Runnable pending;
   private Future<?> task;
 
-  IncidentListPanel(Activity activity,Runnable settings,Runnable reset,BiConsumer<LinearLayout,Incident> card) {
-    this.activity=activity; this.settings=settings; this.reset=reset; this.card=card;
+  IncidentListPanel(Activity activity,Runnable reset,BiConsumer<LinearLayout,Incident> card) {
+    this.activity=activity; this.reset=reset; this.card=card;
   }
   void invalidate() { if(loading){cancel();loading=false;}attempted=false; }
-  void close() { closed=true; cancel(); target=null; executor.shutdownNow(); }
+  void close() { closed=true; cancel(); target=headingTarget=null; executor.shutdownNow(); }
   void pause() {
-    target=null;
+    target=headingTarget=null;
     if(loading) { cancel(); loading=false; if(!loaded)attempted=false; }
   }
   private void cancel() {
     generation++; if(pending!=null)handler.removeCallbacks(pending); pending=null;
     if(task!=null)task.cancel(true); task=null;
   }
-  void render(LinearLayout target,Filters next,boolean debounce) {
+  void render(LinearLayout target,Filters next,boolean debounce){render(target,next,debounce,null);}
+  void render(LinearLayout target,Filters next,boolean debounce,LinearLayout heading) {
     if(closed)return;
-    this.target=target;
+    this.target=target;this.headingTarget=heading;
     if(!next.same(filters) || api==null || !api.isCurrent(activity)) {
       cancel(); filters=next; api=new ServerClient(activity); parameters=null;
       rows.clear(); cursors.clear(); nextCursor=""; error=""; loaded=attempted=loading=false;
@@ -130,22 +135,26 @@ final class IncidentListPanel {
   private boolean current(int ticket,ServerClient client) {
     return !closed && !activity.isDestroyed() && ticket==generation && client.isCurrent(activity);
   }
+  private void drawHeading(LinearLayout parent){
+    LinearLayout heading=row(activity);LinearLayout copy=column(activity);TextView title=text(activity,activity.getString(R.string.incidents_title),24,INK,true);title.setLetterSpacing(-.02f);copy.addView(title);gap(copy,5);copy.addView(text(activity,activity.getString(R.string.incidents_subtitle),12,MUTED,false));heading.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+    FrameLayout refresh=new FrameLayout(activity);feedback(refresh,SOFT,14);refresh.setFocusable(true);refresh.setContentDescription(activity.getString(loading?R.string.incidents_loading:R.string.incidents_refresh));
+    if(loading){ProgressBar progress=new ProgressBar(activity);progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(BRAND));refresh.addView(progress,new FrameLayout.LayoutParams(dp(activity,21),dp(activity,21),Gravity.CENTER));}
+    else{ImageView icon=new ImageView(activity);icon.setImageResource(R.drawable.ic_refresh);icon.setColorFilter(BRAND);refresh.addView(icon,new FrameLayout.LayoutParams(dp(activity,23),dp(activity,23),Gravity.CENTER));}
+    refresh.setOnClickListener(view->load(true,false));refresh.setEnabled(!loading);heading.addView(refresh,lp(activity,48,48));parent.addView(heading);
+  }
   private void draw() {
     if(target==null || closed)return;
-    target.removeAllViews();
+    target.removeAllViews();if(headingTarget!=null){headingTarget.removeAllViews();drawHeading(headingTarget);}else drawHeading(target);
     if(!ServerConfig.configured(activity)) {
       target.addView(text(activity,"Kết nối server để xem sự cố",17,INK,true)); gap(target,10);
-      target.addView(button(activity,"Cấu hình server",true,settings)); return;
+      target.addView(muted(activity,activity.getString(vn.loglens.app.R.string.settings_connection_location))); return;
     }
-    LinearLayout top=row(activity);
-    top.addView(muted(activity,loading?"Đang tải danh sách…":loaded?"Đã tải "+rows.size()+" lỗi · Lỗi được ghi nhận mới nhất trước":"Danh sách sự cố từ server"),new LinearLayout.LayoutParams(0,-2,1));
-    TextView reload=button(activity,"Làm mới",false,()->load(true,false)); reload.setEnabled(!loading); top.addView(reload);
-    target.addView(top); gap(target,12);
+    target.addView(text(activity,loaded?activity.getString(R.string.incidents_loaded,rows.size()):activity.getString(loading?R.string.incidents_loading:R.string.incidents_list_hint),11,MUTED,false));gap(target,12);
     if(!error.isEmpty()) {
       LinearLayout warning=card(activity); warning.addView(text(activity,error,13,RED,true)); gap(warning,8);
       if(!rows.isEmpty()) { warning.addView(muted(activity,"Dữ liệu đang hiển thị thuộc lần tải trước.")); gap(warning,8); }
       warning.addView(button(activity,"Thử lại",true,()->load(!loaded || nextCursor.isEmpty(),false)));
-      warning.addView(button(activity,"Cấu hình server",false,settings)); addCard(target,warning);
+       addCard(target,warning);
     }
     for(Incident row:rows)card.accept(target,row);
     if(loaded && rows.isEmpty() && error.isEmpty() && !loading) {
@@ -154,7 +163,7 @@ final class IncidentListPanel {
       empty.addView(button(activity,"Đặt lại bộ lọc",false,reset)); addCard(target,empty);
     }
     if(!nextCursor.isEmpty()) {
-      TextView more=button(activity,loading?"Đang tải…":"Tải thêm lỗi",false,()->load(false,false)); more.setEnabled(!loading);
+      TextView more=button(activity,loading?"Đang tải…":"Tải thêm lỗi",false,()->load(false,false)); more.setEnabled(!loading);if(loading)UiBusy.show(more,activity.getString(R.string.incidents_loading));
       target.addView(more,lp(activity,-1,-2));
     } else if(loaded && !rows.isEmpty() && !loading && error.isEmpty())target.addView(muted(activity,"Đã hiển thị hết kết quả theo bộ lọc."));
   }

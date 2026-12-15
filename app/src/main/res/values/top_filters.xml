@@ -1,0 +1,15 @@
+<resources>
+    <string name="top_filter_title">Bộ lọc Top Dev</string>
+    <string name="top_filter_hint">Chọn thời gian và phạm vi, sau đó bấm Áp dụng.</string>
+    <string name="top_filter_period">THỜI GIAN XẾP HẠNG</string>
+    <string name="top_filter_time_mode">Thống kê theo</string>
+    <string name="top_filter_year_mode">Cả năm</string>
+    <string name="top_filter_month_mode">Theo tháng</string>
+    <string name="top_filter_range_mode">Khoảng ngày</string>
+    <string name="top_filter_month">Tháng</string>
+    <string name="top_filter_month_value">Tháng %1$02d</string>
+    <string name="top_filter_from">Từ ngày</string>
+    <string name="top_filter_to">Đến ngày</string>
+    <string name="top_filter_range_hint">Bao gồm cả ngày bắt đầu và kết thúc. Khoảng lọc tối đa 5 năm.</string>
+    <string name="top_filter_invalid_range">Ngày kết thúc phải từ ngày bắt đầu trở đi; khoảng lọc tối đa 5 năm.</string>
+</resources>

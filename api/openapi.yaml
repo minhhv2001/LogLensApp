@@ -1415,7 +1415,8 @@
               }
             }
           }
-        }
+        },
+        "description": " Returns grouped incident counts, all five severity categories, accepted/repeat occurrence totals, time/project columns and the top five priority incidents with their full priorityTotal. All sections share the same dashboard filters."
       }
     },
     "/statistics": {
@@ -2248,6 +2249,16 @@
               "format": "int64",
               "minimum": 0,
               "default": 0
+            }
+          },
+          {
+            "name": "pendingIds",
+            "in": "query",
+            "required": false,
+            "description": "Up to 50 comma-separated notification IDs awaiting AI. Only rows owned by the authenticated developer are returned.",
+            "schema": {
+              "type": "string",
+              "maxLength": 999
             }
           }
         ],
@@ -3095,14 +3106,7 @@
             }
           },
           "409": {
-            "description": "Request failed; no sample data is substituted",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
+            "description": "Email is already used by another developer"
           },
           "429": {
             "description": "Request failed; no sample data is substituted",
@@ -3145,12 +3149,19 @@
                     "type": "string",
                     "maxLength": 50,
                     "description": "Empty string removes the number; formatting is normalized"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 255,
+                    "description": "Optional for older clients. A changed email must be unique; clears verification and prior OTP codes."
                   }
                 }
               }
             }
           }
-        }
+        },
+        "description": " Updates name, phone and optionally email. Changing email clears its verification and active OTP, revokes previous tokens, and returns a replacement session with the same expiry."
       }
     },
     "/developers/me/avatar": {
@@ -3258,6 +3269,126 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/statistics/developers/top": {
+      "get": {
+        "tags": [
+          "Statistics"
+        ],
+        "summary": "Top developers by source-reported code author",
+        "description": "Requires a developer session. Uses ID_CODE_AUTHOR or a unique exact normalized match of code/username/email/name. Unattributed logs remain separate. Counts individual receipts in the time window, excluding simulations and event retries; legacy groups without receipts use their first date and total count. Equal primary counts share a rank. Zero-count active developers are included; inactive developers are included when they have incidents. No password, email or tokens are returned.",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1970,
+              "maximum": 2100
+            },
+            "description": "Defaults to the current year in the server time zone."
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "description": "Optional month within year."
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Custom start date, requires toDate; mutually exclusive with year/month."
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Custom inclusive end date, maximum range 5 years."
+          },
+          {
+            "name": "metric",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "INCIDENTS",
+                "OCCURRENCES"
+              ],
+              "default": "INCIDENTS"
+            },
+            "description": "Sort by distinct incident groups or accepted source occurrences."
+          },
+          {
+            "name": "project",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project code."
+          },
+          {
+            "name": "environment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TEST",
+                "STAGING",
+                "PRODUCTION"
+              ]
+            },
+            "description": "Deployment environment."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 20
+            },
+            "description": "Maximum ranked developers returned."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Author ranking and totals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeveloperTopResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid filters"
+          },
+          "401": {
+            "description": "Developer authentication required"
           }
         }
       }
@@ -3388,7 +3519,8 @@
           },
           "expiresAt": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "description": "Absolute session expiration in epoch milliseconds. Password login starts a maximum five-day session; token rotations preserve the original deadline. No automatic refresh."
           },
           "deviceId": {
             "type": "string"
@@ -3685,6 +3817,21 @@
           },
           "severity": {
             "type": "string"
+          },
+          "codeAuthor": {
+            "type": "string",
+            "description": "Code author display name from the incident; empty if unknown, distinct from recipient."
+          },
+          "analysisStatus": {
+            "type": "string",
+            "description": "Analysis job state. Optional for compatibility with older servers.",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "RETRY_WAIT",
+              "SUCCEEDED",
+              "DEAD"
+            ]
           }
         }
       },
@@ -3739,6 +3886,14 @@
               },
               "hasMore": {
                 "type": "boolean"
+              },
+              "updatedNotifications": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "$ref": "#/components/schemas/Notification"
+                },
+                "description": "Snapshots of the explicitly requested pending notification IDs. They update the same notification; they do not advance nextAfterId."
               }
             }
           }
@@ -4165,12 +4320,14 @@
               "totalOccurrences": {
                 "type": "integer",
                 "format": "int64",
-                "minimum": 0
+                "minimum": 0,
+                "description": "Sum of accepted occurrences for the incident groups in this dashboard cohort."
               },
               "duplicateEvents": {
                 "type": "integer",
                 "format": "int64",
-                "minimum": 0
+                "minimum": 0,
+                "description": "totalOccurrences minus totalErrors."
               }
             }
           },
@@ -4218,7 +4375,9 @@
             "type": "array",
             "items": {
               "type": "object"
-            }
+            },
+            "maxItems": 5,
+            "description": "Top five open Critical/High incidents ordered by severity, production/staging priority, latest occurrence and ID."
           },
           "from": {
             "type": "integer",
@@ -4237,6 +4396,13 @@
           },
           "bucketUnit": {
             "type": "string"
+          },
+          "priorityTotal": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "nullable": true,
+            "description": "Total unresolved CRITICAL/HIGH incidents analyzed by AI within the selected project/environment/time cohort; priority contains the first five sorted results. Null means an older caller did not provide the total."
           }
         }
       },
@@ -4265,7 +4431,177 @@
               }
             }
           }
-        ]
+        ],
+        "properties": {
+          "session": {
+            "$ref": "#/components/schemas/Session",
+            "description": "Returned only when the email changes. Replace the current auth session with this response; the original session expiration is preserved. Profile fields remain at the top level."
+          }
+        }
+      },
+      "DeveloperTopResponse": {
+        "type": "object",
+        "required": [
+          "timeZone",
+          "fromDate",
+          "toDate",
+          "metric",
+          "developerCount",
+          "participatingDevelopers",
+          "hasMore",
+          "developers",
+          "from",
+          "toExclusive",
+          "generatedAt",
+          "totalIncidents",
+          "totalOccurrences",
+          "attributedIncidents",
+          "attributedOccurrences",
+          "unknownIncidents",
+          "unknownOccurrences",
+          "legacyIncidents"
+        ],
+        "properties": {
+          "timeZone": {
+            "type": "string"
+          },
+          "fromDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "toDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "INCIDENTS",
+              "OCCURRENCES"
+            ]
+          },
+          "developerCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "participatingDevelopers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "developers": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "required": [
+                "developerId",
+                "code",
+                "name",
+                "avatarImage",
+                "rank",
+                "incidents",
+                "occurrences",
+                "metricValue",
+                "lastOccurredAt"
+              ],
+              "properties": {
+                "developerId": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "avatarImage": {
+                  "type": "string",
+                  "description": "JPEG data URL; empty when absent; <=140000 chars"
+                },
+                "rank": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Competition rank; zero means no errors"
+                },
+                "incidents": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 0
+                },
+                "occurrences": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 0
+                },
+                "metricValue": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 0
+                },
+                "lastOccurredAt": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 0,
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "from": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "toExclusive": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "generatedAt": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "totalIncidents": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "totalOccurrences": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "attributedIncidents": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "attributedOccurrences": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "unknownIncidents": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "unknownOccurrences": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "legacyIncidents": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
       }
     }
   }

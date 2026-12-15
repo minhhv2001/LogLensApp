@@ -14,7 +14,7 @@ import vn.loglens.app.R;
 import vn.loglens.app.monitor.*;
 
 /** Full-screen login with an explicit encrypted remember-password option; no password in instance state. */
-public final class LoginActivity extends Activity {
+public final class LoginActivity extends PreferenceActivity {
   static final String EXTRA_REAUTHENTICATE="loglens.reauthenticate";
   private EditText username,password;
   private CheckBox remember;
@@ -43,7 +43,7 @@ public final class LoginActivity extends Activity {
     username.setText(initialUser);remember.setChecked(rememberChoice);
     if(saved!=null&&rememberChoice&&initialUser.equals(saved.username))password.setText(saved.password);
     remember.setOnCheckedChangeListener((button,checked)->{
-      if(!checked&&!RememberedLogin.clear(this)){remember.setChecked(true);Toast.makeText(this,R.string.auth_forget_failed,Toast.LENGTH_LONG).show();}
+      if(!checked&&!RememberedLogin.clear(this)){remember.setChecked(true);UiToast.makeText(this,R.string.auth_forget_failed,Toast.LENGTH_LONG).show();}
     });
     username.setOnFocusChangeListener((v,focus)->findViewById(R.id.login_username_container).setActivated(focus));
     password.setOnFocusChangeListener((v,focus)->findViewById(R.id.login_password_container).setActivated(focus));
@@ -79,7 +79,7 @@ public final class LoginActivity extends Activity {
           if(!api.isCurrent(this)){showFailure(getString(R.string.auth_session_changed));return;}
           try{
             ServerConfig.session(this,response);
-            if(!RememberedLogin.save(this,api.baseUrl(),user,secret,rememberChoice))Toast.makeText(this,R.string.auth_remember_failed,Toast.LENGTH_LONG).show();
+            if(!RememberedLogin.save(this,api.baseUrl(),user,secret,rememberChoice))UiToast.makeText(this,R.string.auth_remember_failed,Toast.LENGTH_LONG).show();
             password.setText("");PushSupport.resume(this);openMain();
           }
           catch(Exception invalid){showFailure(getString(R.string.auth_session_invalid));}
@@ -95,7 +95,7 @@ public final class LoginActivity extends Activity {
     busy=value;submit.setEnabled(!value);username.setEnabled(!value);password.setEnabled(!value);remember.setEnabled(!value);forgot.setEnabled(!value);eye.setEnabled(!value);
     progress.setVisibility(value?View.VISIBLE:View.GONE);submit.setText(value?R.string.auth_logging_in:R.string.auth_sign_in);
   }
-  private void showFailure(String message){setBusy(false);error.setText(message);error.setVisibility(View.VISIBLE);error.announceForAccessibility(message);}
+  private void showFailure(String message){setBusy(false);error.setText(UiText.text(this,message));error.setVisibility(View.VISIBLE);error.announceForAccessibility(message);}
   private void hideKeyboard(){View focus=getCurrentFocus();if(focus!=null)((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(focus.getWindowToken(),0);}
   private void openMain(){
     Intent next=new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -108,6 +108,7 @@ public final class LoginActivity extends Activity {
     }
   }
   @Override protected void onSaveInstanceState(Bundle out){if(username!=null)out.putString("username",username.getText().toString());if(remember!=null)out.putBoolean("remember",remember.isChecked());super.onSaveInstanceState(out);}
+  @Override protected void onResume(){super.onResume();refreshAppearance();}
   @Override protected void onDestroy(){requestVersion++;if(password!=null)password.setText("");super.onDestroy();}
   @Override public void onBackPressed(){if(!busy)super.onBackPressed();}
 }

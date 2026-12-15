@@ -10,7 +10,9 @@ import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
 import java.util.*;
 import java.util.concurrent.*;
-import java.util.function.Consumer;
+import android.view.Gravity;
+import android.view.View;
+import vn.loglens.app.R;
 import vn.loglens.app.monitor.*;
 import static vn.loglens.app.ui.MonitorUi.*;
 
@@ -20,7 +22,7 @@ final class StatisticsPanel {
     void detail(String id);
     void list(String project,String environment,long from,long toExclusive,String exceptionType);
   }
-  private final Activity activity;private final Runnable settings;private final Actions actions;
+  private final Activity activity;private final Actions actions;
   private final Handler handler=new Handler(Looper.getMainLooper());
   private final ExecutorService executor=Executors.newFixedThreadPool(2);
   private LinearLayout target;
@@ -31,7 +33,7 @@ final class StatisticsPanel {
   private boolean loading,attempted,visible,closed,expandedTypes;
   private Future<?> task;
   private final Runnable refresh=()->{if(visible&&!closed&&!loading)load();};
-  StatisticsPanel(Activity activity,Runnable settings,Actions actions){this.activity=activity;this.settings=settings;this.actions=actions;}
+  StatisticsPanel(Activity activity,Actions actions){this.activity=activity;this.actions=actions;}
   void restore(Bundle state){if(state==null)return;year=state.getInt("statisticsYear",year);project=state.getString("statisticsProject","Tất cả");environment=state.getString("statisticsEnvironment","Tất cả");exceptionType=state.getString("statisticsType","");order=state.getString("statisticsOrder","DESC");}
   void save(Bundle state){state.putInt("statisticsYear",year);state.putString("statisticsProject",project);state.putString("statisticsEnvironment",environment);state.putString("statisticsType",exceptionType);state.putString("statisticsOrder",order);}
   private void cancel(){generation++;if(task!=null)task.cancel(true);task=null;handler.removeCallbacks(refresh);}
@@ -58,35 +60,43 @@ final class StatisticsPanel {
     });
   }
   private boolean current(int ticket,ServerClient client){return !closed&&!activity.isDestroyed()&&ticket==generation&&client.isCurrent(activity);}
-  private void chooseYear(){
-    NumberPicker picker=new NumberPicker(activity);picker.setMinValue(1970);picker.setMaxValue(2100);picker.setWrapSelectorWheel(false);picker.setValue(year);
-    new AlertDialog.Builder(activity).setTitle("Năm thống kê").setView(picker).setNegativeButton("Hủy",null).setPositiveButton("Áp dụng",(dialog,which)->{year=picker.getValue();changed();}).show();
+  private void filters(){
+    LinkedHashSet<String> projects=new LinkedHashSet<>();projects.addAll(Arrays.asList(ProjectCatalog.PROJECTS));
+    if(!project.equals("Tất cả"))projects.add(project);
+    if(data!=null)for(StatisticsData.Project item:data.projects)if(!item.other&&!item.project.startsWith("Dự án #"))projects.add(item.project);
+    new StatisticsFiltersDialog(activity,year,project,environment,order,exceptionType,projects,(selectedYear,selectedProject,selectedEnvironment,selectedOrder,selectedType)->{
+      if(year==selectedYear&&project.equals(selectedProject)&&environment.equals(selectedEnvironment)&&order.equals(selectedOrder)&&exceptionType.equals(selectedType))return;
+      year=selectedYear;project=selectedProject;environment=selectedEnvironment;order=selectedOrder;exceptionType=selectedType;changed();
+    }).show();
   }
-  private void choose(LinearLayout parent,String name,String value,String[] choices,Consumer<String> selected){
-    TextView choice=button(activity,name+": "+value+" ▾",false,()->new AlertDialog.Builder(activity).setTitle(name).setItems(choices,(dialog,n)->{selected.accept(choices[n]);changed();}).show());choice.setTextSize(11);
-    half(parent,choice,6);
+  private View refreshIcon(){
+    FrameLayout control=new FrameLayout(activity);feedback(control,SOFT,14);control.setFocusable(true);
+    control.setContentDescription(activity.getString(loading?R.string.statistics_loading:R.string.statistics_refresh));
+    if(loading){ProgressBar progress=new ProgressBar(activity);progress.setIndeterminateTintList(ColorStateList.valueOf(BRAND));control.addView(progress,new FrameLayout.LayoutParams(dp(activity,21),dp(activity,21),Gravity.CENTER));}
+    else{ImageView icon=new ImageView(activity);icon.setImageResource(R.drawable.ic_refresh);icon.setColorFilter(BRAND);control.addView(icon,new FrameLayout.LayoutParams(dp(activity,23),dp(activity,23),Gravity.CENTER));}
+    control.setEnabled(!loading);control.setOnClickListener(v->load());return control;
+  }
+  private void filterBar(){
+    LinearLayout line=row(activity),control=row(activity);control.setGravity(Gravity.CENTER);control.setMinimumHeight(dp(activity,46));control.setPadding(dp(activity,12),dp(activity,10),dp(activity,12),dp(activity,10));feedback(control,SOFT,12);
+    ImageView icon=new ImageView(activity);icon.setImageResource(R.drawable.ic_filter);icon.setColorFilter(BRAND);control.addView(icon,lp(activity,19,19));
+    TextView caption=text(activity,activity.getString(R.string.dashboard_filter),12,BRAND,true);caption.setPadding(dp(activity,7),0,0,0);control.addView(caption);
+    int active=(year==Calendar.getInstance().get(Calendar.YEAR)?0:1)+(project.equals("Tất cả")?0:1)+(environment.equals("Tất cả")?0:1)+(order.equals("DESC")?0:1)+(exceptionType.isEmpty()?0:1);
+    if(active>0){TextView count=text(activity,String.valueOf(active),10,WHITE,true);count.setGravity(Gravity.CENTER);round(count,BRAND,9,false);LinearLayout.LayoutParams badge=lp(activity,18,18);badge.leftMargin=dp(activity,7);control.addView(count,badge);}
+    control.setFocusable(true);control.setContentDescription(activity.getString(R.string.statistics_filter_title));control.setOnClickListener(v->filters());line.addView(control);
+    List<String> parts=new ArrayList<>();parts.add(activity.getString(R.string.statistics_year_value,year));parts.add(project.equals("Tất cả")?activity.getString(R.string.statistics_all_projects):project);if(!environment.equals("Tất cả"))parts.add(environment);if(order.equals("ASC"))parts.add(activity.getString(R.string.statistics_order_asc));if(!exceptionType.isEmpty())parts.add(shortType(exceptionType));
+    String summary=String.join(" · ",parts);TextView scope=text(activity,summary,11,MUTED,false);scope.setMaxLines(2);scope.setEllipsize(android.text.TextUtils.TruncateAt.END);scope.setPadding(dp(activity,12),0,0,0);scope.setTooltipText(summary);line.addView(scope,new LinearLayout.LayoutParams(0,-2,1));target.addView(line);gap(target,14);
   }
   private void draw(){
-    if(target==null||closed)return;target.removeAllViews();target.addView(label(activity,"ERROR ANALYTICS"));gap(target,6);
-    LinearLayout heading=row(activity);heading.addView(text(activity,"Thống kê",28,INK,true),new LinearLayout.LayoutParams(0,-2,1));
-    TextView reload=button(activity,loading?"Đang tải…":"Làm mới",false,this::load);reload.setEnabled(!loading);heading.addView(reload);target.addView(heading);gap(target,8);
-    target.addView(muted(activity,"Theo dõi loại lỗi, nhịp phát sinh từng tháng và các lỗi xuất hiện thường xuyên."));gap(target,16);
-    LinearLayout filters=row(activity);TextView years=button(activity,"Năm: "+year+" ▾",false,this::chooseYear);years.setTextSize(11);half(filters,years,6);
-    choose(filters,"Môi trường",environment,new String[]{"Tất cả","TEST","STAGING","PRODUCTION"},value->environment=value);target.addView(filters);gap(target,8);
-    filters=row(activity);LinkedHashSet<String> projects=new LinkedHashSet<>();projects.add("Tất cả");projects.addAll(Arrays.asList(ProjectCatalog.PROJECTS));if(!project.equals("Tất cả"))projects.add(project);
-    if(data!=null)for(StatisticsData.Project row:data.projects)if(!row.other&&!row.project.startsWith("Dự án #"))projects.add(row.project);
-    choose(filters,"Dự án",project,projects.toArray(new String[0]),value->project=value);
-    choose(filters,"Xếp hạng",order.equals("DESC")?"Nhiều lỗi trước":"Ít lỗi trước",new String[]{"Nhiều lỗi trước","Ít lỗi trước"},value->order=value.equals("Nhiều lỗi trước")?"DESC":"ASC");target.addView(filters);gap(target,12);
-    if(!exceptionType.isEmpty()){
-      target.addView(button(activity,"Loại: "+shortType(exceptionType)+" · Bỏ lọc ×",false,()->{exceptionType="";changed();}));gap(target,10);
-    }
+    if(target==null||closed)return;target.removeAllViews();
+    LinearLayout heading=row(activity),titles=column(activity);titles.addView(text(activity,activity.getString(R.string.statistics_title),24,INK,true));gap(titles,5);titles.addView(text(activity,activity.getString(R.string.statistics_subtitle),12,MUTED,false));heading.addView(titles,new LinearLayout.LayoutParams(0,-2,1));heading.addView(refreshIcon(),lp(activity,48,48));target.addView(heading);gap(target,16);
+    filterBar();
     if(!ServerConfig.configured(activity)){
-      target.addView(muted(activity,"Kết nối server để tải thống kê."));gap(target,10);target.addView(button(activity,"Cấu hình server",true,settings));return;
+      target.addView(muted(activity,"Kết nối server để tải thống kê."));gap(target,10);target.addView(muted(activity,activity.getString(vn.loglens.app.R.string.settings_connection_location)));return;
     }
     if(!error.isEmpty()){
       LinearLayout warning=card(activity);warning.addView(text(activity,error,13,RED,true));gap(warning,8);
       warning.addView(muted(activity,data==null?"Chưa có số liệu. Thử lại sau khi kiểm tra kết nối/đăng nhập.":"Đang hiển thị lần tải thành công trước; số liệu có thể đã thay đổi."));gap(warning,10);
-      warning.addView(button(activity,"Thử lại",true,this::load));warning.addView(button(activity,"Cấu hình / Đăng nhập",false,settings));addCard(target,warning);
+      warning.addView(button(activity,"Thử lại",true,this::load));addCard(target,warning);
     }
     summary();monthly();types();projects();frequent();
     if(data!=null){target.addView(muted(activity,"Cập nhật: "+date(data.generatedAt)+" · "+data.timeZone+" · Tự cập nhật mỗi phút"));gap(target,8);

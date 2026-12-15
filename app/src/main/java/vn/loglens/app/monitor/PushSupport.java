@@ -58,6 +58,6 @@ public final class PushSupport {
     if (seen.contains(key)) return false;
     seen.add(key); while (seen.size() > 100) seen.remove(0);
     p.edit().putString("pushSeen", String.join("\n", seen)).apply();
-    IncidentNotifications.pending(c, id, ServerConfig.url(c)); return true;
+    IncidentNotifications.pending(c,id,ServerConfig.url(c),data.get("project"),data.get("environment"),data.get("codeAuthor"),data.get("severity"),data.get("analysisStatus")); return true;
   }
 }

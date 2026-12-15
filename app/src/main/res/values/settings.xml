@@ -1,0 +1,37 @@
+<resources>
+    <string name="settings_title">Cài đặt</string>
+    <string name="settings_back">Quay lại</string>
+    <string name="settings_caption">Tùy chỉnh LogLens theo cách bạn muốn.</string>
+    <string name="settings_notifications_section">THÔNG BÁO</string>
+    <string name="settings_notifications">Nhận thông báo lỗi</string>
+    <string name="settings_notifications_hint">Hiện banner khi có sự cố mới.</string>
+    <string name="settings_notifications_on">Thông báo đang bật</string>
+    <string name="settings_notifications_off">Đã tắt thông báo trên máy này</string>
+    <string name="settings_notifications_blocked">Đang bị chặn bởi cài đặt Android</string>
+    <string name="settings_system_notifications">Quyền thông báo của Android</string>
+    <string name="settings_history_retained">Danh sách và trạng thái đã xem vẫn được lưu trong tab Thông báo.</string>
+    <string name="settings_display">HIỂN THỊ</string>
+    <string name="settings_language">Ngôn ngữ ứng dụng</string>
+    <string name="settings_font">Cỡ chữ</string>
+    <string name="settings_preview">XEM TRƯỚC</string>
+    <string name="settings_preview_title">Theo dõi sự cố dễ dàng hơn</string>
+    <string name="settings_preview_body">Nhận thông báo, xem chẩn đoán và cập nhật tiến độ xử lý cùng đội ngũ Dev.</string>
+    <string name="settings_connection_section">KẾT NỐI</string>
+    <string name="settings_connection">Kết nối máy chủ</string>
+    <string name="settings_connection_hint">Địa chỉ backend và đồng bộ dữ liệu</string>
+    <string name="settings_local_notice">Các tùy chọn được lưu riêng trên điện thoại này.</string>
+    <string name="settings_system_default">Theo hệ thống</string>
+    <string name="settings_cancel">Hủy</string>
+    <string-array name="settings_font_labels">
+        <item>Theo hệ thống</item>
+        <item>Nhỏ · 90%</item>
+        <item>Tiêu chuẩn · 100%</item>
+        <item>Lớn · 115%</item>
+        <item>Rất lớn · 130%</item>
+    </string-array>
+    <string name="settings_connection_location">Cấu hình máy chủ tại Cá nhân → Cài đặt → Kết nối máy chủ.</string>
+    <string name="settings_connection_help">Nhập đầy đủ URL backend, ví dụ https://server/loglens/api/v1.</string>
+    <string name="settings_connection_relogin">Sau khi đổi máy chủ, bạn cần đăng nhập vào máy chủ mới.</string>
+    <string name="settings_connection_saved">Đã lưu kết nối máy chủ</string>
+    <string name="settings_connection_failed">Chưa lưu được kết nối máy chủ. Vui lòng thử lại.</string>
+</resources>

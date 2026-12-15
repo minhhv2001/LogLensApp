@@ -30,30 +30,43 @@ final class AccountDialogs {
   private EditText code(LinearLayout form){EditText value=field(form,"Mã OTP 6 số",false);value.setInputType(InputType.TYPE_CLASS_NUMBER);value.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});return value;}
   private AlertDialog dialog(String title,LinearLayout form,String action){
     ScrollView scroll=new ScrollView(activity);scroll.addView(form);
-    AlertDialog dialog=new AlertDialog.Builder(activity).setTitle(title).setView(scroll).setNegativeButton("Đóng",null).setPositiveButton(action,null).create();dialog.show();return dialog;
+    AlertDialog dialog=new UiDialog(activity).setTitle(title).setView(scroll).setNegativeButton("Đóng",null).setPositiveButton(action,null).create();dialog.show();return dialog;
   }
-  private void execute(AlertDialog dialog,Work work,boolean saveSession,boolean close,String success,Runnable after){
-    if(!dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled())return;
-    ServerClient client=new ServerClient(activity);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);dialog.setCancelable(false);
+  private void execute(AlertDialog dialog,Work work,boolean saveSession,boolean close,String success,Runnable after){execute(dialog,work,saveSession,close,success,after,null);}
+  private void execute(AlertDialog dialog,Work work,boolean saveSession,boolean close,String success,Runnable after,OtpSendButton sending){
+    if(!dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled()||(sending!=null&&!sending.canSend()))return;
+    final ServerClient client;
+    try{client=new ServerClient(activity);}catch(RuntimeException invalid){UiToast.makeText(activity,"Cấu hình kết nối chưa hợp lệ.",Toast.LENGTH_LONG).show();return;}
+    if(sending!=null)dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);dialog.setCancelable(false);
+    if(sending!=null)sending.start();else UiBusy.show(dialog.getButton(AlertDialog.BUTTON_POSITIVE),activity.getString(vn.loglens.app.R.string.action_processing));
     new Thread(()->{
       try{
         JSONObject response=work.run(client);
+        if(sending!=null)sending.sent();
         activity.runOnUiThread(()->{
           if(activity.isDestroyed()||!dialog.isShowing())return;
-          dialog.setCancelable(true);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);
-          if(!client.isCurrent(activity)){Toast.makeText(activity,"Cấu hình hoặc phiên đăng nhập đã thay đổi. Thực hiện lại thao tác.",Toast.LENGTH_LONG).show();return;}
+          dialog.setCancelable(true);UiBusy.hide(dialog.getButton(AlertDialog.BUTTON_POSITIVE));dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);
+          if(sending!=null)sending.finish(null);
+          if(!client.isCurrent(activity)){UiToast.makeText(activity,"Cấu hình hoặc phiên đăng nhập đã thay đổi. Thực hiện lại thao tác.",Toast.LENGTH_LONG).show();return;}
           try{
             if(saveSession)ServerConfig.session(activity,response);
-            if(!success.isEmpty())Toast.makeText(activity,success,Toast.LENGTH_LONG).show();
+            if(!success.isEmpty())UiToast.makeText(activity,success,Toast.LENGTH_LONG).show();
             if(close)dialog.dismiss();if(after!=null)after.run();changed.run();
-          }catch(Exception invalid){Toast.makeText(activity,"Server trả phiên đăng nhập thiếu dữ liệu.",Toast.LENGTH_LONG).show();}
+          }catch(Exception invalid){UiToast.makeText(activity,"Server trả phiên đăng nhập thiếu dữ liệu.",Toast.LENGTH_LONG).show();}
         });
       }catch(Exception failure){activity.runOnUiThread(()->{
         if(activity.isDestroyed()||!dialog.isShowing())return;
-        dialog.setCancelable(true);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);
-        Toast.makeText(activity,failure instanceof ServerClient.ApiException?failure.getMessage():"Chưa kết nối được server. Kiểm tra kết nối rồi thử lại.",Toast.LENGTH_LONG).show();
+        dialog.setCancelable(true);UiBusy.hide(dialog.getButton(AlertDialog.BUTTON_POSITIVE));dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);
+        if(sending!=null)sending.finish(failure);
+        UiToast.makeText(activity,failure instanceof ServerClient.ApiException?failure.getMessage():"Chưa kết nối được server. Kiểm tra kết nối rồi thử lại.",Toast.LENGTH_LONG).show();
       });}
     },"loglens-account").start();
+  }
+  private void otpButton(LinearLayout form,AlertDialog dialog,String recipient,Work request,String success){
+    OtpSendButton sending=new OtpSendButton(activity,recipient);
+    sending.setOnClickListener(view->execute(dialog,request,false,false,success,null,sending));
+    form.addView(sending,lp(activity,-1,-2));
+    gap(form,7);form.addView(muted(activity,activity.getString(vn.loglens.app.R.string.otp_timing_hint)));
   }
   private void login(){
     Intent next=new Intent(activity,LoginActivity.class).putExtra(LoginActivity.EXTRA_REAUTHENTICATE,ServerConfig.hasSession(activity));
@@ -63,7 +76,7 @@ final class AccountDialogs {
   }
   private void profile(){
     JSONObject profile=ServerConfig.profile(activity);
-    new AlertDialog.Builder(activity).setTitle(profile.optString("name","Tài khoản Dev"))
+    new UiDialog(activity).setTitle(profile.optString("name","Tài khoản Dev"))
         .setItems(new String[]{"Đổi mật khẩu & xác thực email","Xác thực email "+(profile.optBoolean("emailVerified")?"(đã xác thực)":""),"Đăng nhập lại","Đăng xuất"},(dialog,n)->{
           if(n==0)changePassword();else if(n==1)verifyEmail();else if(n==2)login();else logout();
         }).setNegativeButton("Đóng",null).show();
@@ -72,7 +85,7 @@ final class AccountDialogs {
     LinearLayout form=form();form.addView(muted(activity,"Mã xác nhận gửi đến "+ServerConfig.profile(activity).optString("email","email đã đăng ký")+". Mật khẩu mới: từ 10 ký tự, có chữ hoa, chữ thường và số."));gap(form,10);
     EditText current=field(form,"Mật khẩu hiện tại",true),next=field(form,"Mật khẩu mới",true),confirm=field(form,"Nhập lại mật khẩu mới",true),code=code(form);
     AlertDialog dialog=dialog("Đổi mật khẩu",form,"Đổi mật khẩu");
-    form.addView(button(activity,"Gửi / gửi lại OTP email",false,()->execute(dialog,api->api.auth("passwordCode",null),false,false,"Đã gửi mã OTP. Mã có hiệu lực 10 phút.",null)));
+    otpButton(form,dialog,ServerConfig.profile(activity).optString("email"),api->api.auth("passwordCode",null),"Đã gửi mã OTP. Mã có hiệu lực 10 phút.");
     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
       String old=current.getText().toString(),password=next.getText().toString(),otp=code.getText().toString();
       if(!password.equals(confirm.getText().toString())){confirm.setError("Mật khẩu nhập lại chưa khớp");return;}
@@ -84,7 +97,7 @@ final class AccountDialogs {
   void verifyEmail(){
     LinearLayout form=form();form.addView(muted(activity,"Email: "+ServerConfig.profile(activity).optString("email")));gap(form,10);EditText code=code(form);
     AlertDialog dialog=dialog("Xác thực email",form,"Xác thực");
-    form.addView(button(activity,"Gửi / gửi lại mã OTP",false,()->execute(dialog,api->api.auth("emailCode",null),false,false,"Đã gửi mã xác thực email",null)));
+    otpButton(form,dialog,ServerConfig.profile(activity).optString("email"),api->api.auth("emailCode",null),"Đã gửi mã xác thực email");
     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{String otp=code.getText().toString();if(!otp.matches("[0-9]{6}")){code.setError("Nhập mã OTP 6 số");return;}
       execute(dialog,api->api.auth("emailVerify",new JSONObject().put("code",otp)),true,true,"Đã xác thực email",null);
     });dialog.setOnDismissListener(d->code.setText(""));
@@ -94,14 +107,14 @@ final class AccountDialogs {
     EditText email=field(form,"Email đã đăng ký",false);email.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
     AlertDialog dialog=dialog("Quên mật khẩu",form,"Gửi mã OTP");
     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{String address=email.getText().toString().trim();if(!android.util.Patterns.EMAIL_ADDRESS.matcher(address).matches()){email.setError("Nhập email hợp lệ");return;}
-      execute(dialog,api->api.auth("passwordForgot",new JSONObject().put("email",address)),false,true,"Nếu email hợp lệ, mã OTP sẽ được gửi. Kiểm tra cả thư rác.",()->reset(address));
+      execute(dialog,api->api.auth("passwordForgot",new JSONObject().put("email",address)),false,true,"Nếu email hợp lệ, mã OTP sẽ được gửi. Kiểm tra cả thư rác.",()->{OtpSendButton.rememberSent(activity,address);reset(address);});
     });
   }
   private void reset(String email){
     LinearLayout form=form();form.addView(muted(activity,"Email: "+email+". OTP có hiệu lực 10 phút. Mật khẩu mới từ 10 ký tự, có chữ hoa, chữ thường và số."));gap(form,10);
     EditText code=code(form),next=field(form,"Mật khẩu mới",true),confirm=field(form,"Nhập lại mật khẩu",true);
     AlertDialog dialog=dialog("Đặt lại mật khẩu",form,"Lưu mật khẩu mới");
-    form.addView(button(activity,"Gửi lại OTP",false,()->execute(dialog,api->api.auth("passwordForgot",new JSONObject().put("email",email)),false,false,"Nếu email hợp lệ, mã OTP đã được gửi",null)));
+    otpButton(form,dialog,email,api->api.auth("passwordForgot",new JSONObject().put("email",email)),"Nếu email hợp lệ, mã OTP đã được gửi");
     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{String password=next.getText().toString(),otp=code.getText().toString();
       if(!password.equals(confirm.getText().toString())){confirm.setError("Mật khẩu nhập lại chưa khớp");return;}if(!otp.matches("[0-9]{6}")){code.setError("Nhập mã OTP 6 số");return;}
       execute(dialog,api->api.auth("passwordReset",new JSONObject().put("email",email).put("code",otp).put("newPassword",password)),false,true,"Đã đặt lại mật khẩu. Đăng nhập bằng mật khẩu mới.",()->{RememberedLogin.clear(activity);ServerConfig.clearSession(activity);login();});

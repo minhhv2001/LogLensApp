@@ -1,0 +1,426 @@
+<resources>
+    <string-array name="ui_text_target">
+        <item>"Overview"</item>
+        <item>"Incidents"</item>
+        <item>"Incident list"</item>
+        <item>"Statistics"</item>
+        <item>"Notifications"</item>
+        <item>"Profile"</item>
+        <item>"Top Dev"</item>
+        <item>"My profile"</item>
+        <item>"Settings"</item>
+        <item>"Notifications, language and text size"</item>
+        <item>"Change password"</item>
+        <item>"Sign out"</item>
+        <item>"Sign in"</item>
+        <item>"Sign in again"</item>
+        <item>"Forgot password"</item>
+        <item>"Reset password"</item>
+        <item>"Verify email"</item>
+        <item>"Verify"</item>
+        <item>"Developer account"</item>
+        <item>"Open account menu"</item>
+        <item>"Open personal menu"</item>
+        <item>"Personal menu"</item>
+        <item>"Close menu"</item>
+        <item>"ACCOUNT"</item>
+        <item>"LOGLENS"</item>
+        <item>"CENTRALIZED EXCEPTION MONITORING"</item>
+        <item>"Administrator"</item>
+        <item>"Developer"</item>
+        <item>"PERSONAL INFORMATION"</item>
+        <item>"ACCOUNT"</item>
+        <item>"Developer code"</item>
+        <item>"Username"</item>
+        <item>"Phone number"</item>
+        <item>"Role"</item>
+        <item>"Joined"</item>
+        <item>"Last sign-in"</item>
+        <item>"Confirm with an email verification code"</item>
+        <item>"Email verified"</item>
+        <item>"Verify the email used for security codes"</item>
+        <item>"Your account information"</item>
+        <item>"Could not refresh your profile"</item>
+        <item>"Edit"</item>
+        <item>"Change profile photo"</item>
+        <item>"Resolved incidents"</item>
+        <item>"In progress"</item>
+        <item>"Unresolved"</item>
+        <item>"Resolved"</item>
+        <item>"Not provided"</item>
+        <item>"Full name"</item>
+        <item>"Developer name"</item>
+        <item>"Enter phone number"</item>
+        <item>"Your username and email are assigned by an administrator."</item>
+        <item>"Edit profile"</item>
+        <item>"Save changes"</item>
+        <item>"Enter your full name"</item>
+        <item>"Enter a valid phone number"</item>
+        <item>"Saving profile…"</item>
+        <item>"Profile updated"</item>
+        <item>"Choose photo from device"</item>
+        <item>"Remove profile photo"</item>
+        <item>"Profile photo"</item>
+        <item>"Removing photo…"</item>
+        <item>"Profile photo removed"</item>
+        <item>"Could not open the photo library."</item>
+        <item>"Updating photo…"</item>
+        <item>"Profile photo updated"</item>
+        <item>"Refreshing profile…"</item>
+        <item>"Invalid connection settings."</item>
+        <item>"The server returned an invalid profile."</item>
+        <item>"Could not update your profile. Check your connection and try again."</item>
+        <item>"Could not process this photo. Choose another image up to 12 MB."</item>
+        <item>"6-digit verification code"</item>
+        <item>"Current password"</item>
+        <item>"New password"</item>
+        <item>"Confirm new password"</item>
+        <item>"Confirm password"</item>
+        <item>"Send / resend email code"</item>
+        <item>"Send / resend code"</item>
+        <item>"Code sent. It is valid for 10 minutes."</item>
+        <item>"The passwords do not match"</item>
+        <item>"Enter the 6-digit code from your email"</item>
+        <item>"Password changed and email verified"</item>
+        <item>"Email verification code sent"</item>
+        <item>"Enter the 6-digit verification code"</item>
+        <item>"Email verified"</item>
+        <item>"Enter your registered developer email to receive a password reset code."</item>
+        <item>"Registered email"</item>
+        <item>"Send verification code"</item>
+        <item>"Enter a valid email"</item>
+        <item>"If the email is registered, a code will be sent. Check your spam folder too."</item>
+        <item>"Save new password"</item>
+        <item>"Resend code"</item>
+        <item>"If the email is registered, a code has been sent"</item>
+        <item>"Password reset. Sign in with your new password."</item>
+        <item>"Signing out revokes the existing sessions for your account."</item>
+        <item>"Clear this device session"</item>
+        <item>"Signed out"</item>
+        <item>"Change password and verify email"</item>
+        <item>"(verified)"</item>
+        <item>"registered email"</item>
+        <item>"Your connection or session changed. Please try again."</item>
+        <item>"The server returned an incomplete sign-in response."</item>
+        <item>"Could not connect to the server. Check your connection and try again."</item>
+        <item>"Close"</item>
+        <item>"Cancel"</item>
+        <item>"Apply"</item>
+        <item>"Save"</item>
+        <item>"OK"</item>
+        <item>"Try again"</item>
+        <item>"Refresh"</item>
+        <item>"Loading…"</item>
+        <item>"Updating…"</item>
+        <item>"Saving…"</item>
+        <item>"All"</item>
+        <item>"View all →"</item>
+        <item>"Project"</item>
+        <item>"Environment"</item>
+        <item>"Ranking"</item>
+        <item>"24 hours"</item>
+        <item>"7 days"</item>
+        <item>"30 days"</item>
+        <item>"Statistics year"</item>
+        <item>"Ranking year"</item>
+        <item>"Select month"</item>
+        <item>"From date"</item>
+        <item>"To date (inclusive)"</item>
+        <item>"Choose an end date on or after the start date, up to 5 years."</item>
+        <item>"Full year"</item>
+        <item>"By month"</item>
+        <item>"Date range"</item>
+        <item>"Change date range"</item>
+        <item>"Select date range"</item>
+        <item>"PERIOD AND SCOPE"</item>
+        <item>"Exception insights by code author for your selected period."</item>
+        <item>"Connect to the backend to view Top Dev."</item>
+        <item>"Could not load the leaderboard. Check your connection and try again."</item>
+        <item>"Connection settings"</item>
+        <item>"No data from the server yet."</item>
+        <item>"Showing the last successful update."</item>
+        <item>"Unknown code author"</item>
+        <item>"Exception occurrences"</item>
+        <item>"Waiting for backend data"</item>
+        <item>"  Leaderboard"</item>
+        <item>"Leaderboard"</item>
+        <item>"By incident"</item>
+        <item>"By occurrence"</item>
+        <item>"Each incident group is counted once in the selected period; repeats count as occurrences."</item>
+        <item>"Counts accepted log events after removing retries with the same eventId."</item>
+        <item>"Loading chart…"</item>
+        <item>"No chart data yet"</item>
+        <item>"No developers on the leaderboard yet."</item>
+        <item>"Tap a column to view counts"</item>
+        <item>"No incidents with an identified code author"</item>
+        <item>"Ranking details"</item>
+        <item>"No developer accounts to display."</item>
+        <item>"No incidents yet"</item>
+        <item>"No incidents"</item>
+        <item>"OPERATIONS MONITORING"</item>
+        <item>"OPERATIONS ANALYTICS"</item>
+        <item>"Understand incident trends and resolution progress."</item>
+        <item>"Monitor exceptions, impact and resolution progress."</item>
+        <item>"● UPDATING"</item>
+        <item>"● API CONNECTED"</item>
+        <item>"● SERVER CONNECTED"</item>
+        <item>"● NO NEW DATA"</item>
+        <item>"Data is provided by the LogLens server."</item>
+        <item>"Connect to get started"</item>
+        <item>"Configure your backend URL and sign in to load live data."</item>
+        <item>"Connection settings"</item>
+        <item>"Server settings"</item>
+        <item>"Server connection"</item>
+        <item>"Manage connection and account"</item>
+        <item>"Could not display metrics. Check the connection or dashboard API."</item>
+        <item>"Showing the last successful update; figures may have changed."</item>
+        <item>"Loading overview metrics…"</item>
+        <item>"No metrics to display yet"</item>
+        <item>"Metrics, charts and priority incidents appear when the API returns data."</item>
+        <item>"TOTAL GROUPED INCIDENTS"</item>
+        <item>"Incidents last seen during the selected period."</item>
+        <item>"New"</item>
+        <item>"Repeat occurrences"</item>
+        <item>"No server statistics yet"</item>
+        <item>"Total repeats for the selected incidents"</item>
+        <item>"No incidents match these filters"</item>
+        <item>"Try another project, environment or time period."</item>
+        <item>"Severity after analysis"</item>
+        <item>"Critical"</item>
+        <item>"High"</item>
+        <item>"Medium"</item>
+        <item>"Low"</item>
+        <item>"Unclassified"</item>
+        <item>"Incidents by last occurrence"</item>
+        <item>"Priority incidents"</item>
+        <item>"No priority incidents match the current filters."</item>
+        <item>"Unassigned"</item>
+        <item>"View diagnosis →"</item>
+        <item>"INCIDENTS IN SELECTED PERIOD"</item>
+        <item>"Resolution rate"</item>
+        <item>"Waiting for server data"</item>
+        <item>"Analyzed"</item>
+        <item>"No data yet"</item>
+        <item>"Critical / High"</item>
+        <item>"By analyzed severity"</item>
+        <item>"Incident counts over the selected period."</item>
+        <item>"Tap the chart to view counts at each point."</item>
+        <item>"Severity breakdown"</item>
+        <item>"Classified by incident analysis results."</item>
+        <item>"Resolution progress"</item>
+        <item>"Current status of incidents matching your filters."</item>
+        <item>"Distribution by project"</item>
+        <item>"Compare projects within the same filters."</item>
+        <item>"Invalid server configuration."</item>
+        <item>"Connected, but the dashboard API is unavailable (404)."</item>
+        <item>"Could not load the overview. Check your connection or the API response."</item>
+        <item>"The server has not provided chart data yet."</item>
+        <item>"No data in the selected period."</item>
+        <item>"View list →"</item>
+        <item>"Incident trend"</item>
+        <item>"No server data yet"</item>
+        <item>"No incidents in the selected period"</item>
+        <item>"INCIDENTS"</item>
+        <item>"TOTAL INCIDENTS"</item>
+        <item>"Severity breakdown: no data yet"</item>
+        <item>"Resolution progress: no data yet"</item>
+        <item>"Incidents by project"</item>
+        <item>"No project incidents"</item>
+        <item>"The server returned a duplicate page. Refresh the list."</item>
+        <item>"Could not load the list. Check your connection and try again."</item>
+        <item>"Connect to view incidents"</item>
+        <item>"Loading incidents…"</item>
+        <item>"Incidents from the server"</item>
+        <item>"Showing data from the previous update."</item>
+        <item>"No incidents found"</item>
+        <item>"No incidents match the current filters."</item>
+        <item>"Reset filters"</item>
+        <item>"Load more incidents"</item>
+        <item>"All matching incidents are shown."</item>
+        <item>"Incident filters"</item>
+        <item>"Filter occurrence / receipt time"</item>
+        <item>"Could not refresh your inbox; retrying automatically."</item>
+        <item>"This notification belongs to another server. Select that server first."</item>
+        <item>"Could not read local data"</item>
+        <item>"Your previous data is kept. Check your connection to reload it."</item>
+        <item>"This notification belongs to another server; update the connection first"</item>
+        <item>"The notification has no valid incident ID"</item>
+        <item>"Loading incident details…"</item>
+        <item>"The API returned incomplete or mismatched incident details"</item>
+        <item>"This incident no longer exists or access was denied. The notification remains unread."</item>
+        <item>"Could not load the incident. Check your connection and retry; the notification remains unread."</item>
+        <item>"Could not open incident details"</item>
+        <item>"Could not save the read receipt on this device; reopen the notification to retry."</item>
+        <item>"Incident opened. Your read status will be retried on the next sync."</item>
+        <item>"Unknown"</item>
+        <item>"RELATED CODE LOCATION"</item>
+        <item>"Copy location"</item>
+        <item>"Code location copied"</item>
+        <item>"Possible causes to investigate"</item>
+        <item>"SUGGESTIONS FOR DEVELOPERS"</item>
+        <item>"Collapse log"</item>
+        <item>"View full log"</item>
+        <item>"Event timestamps"</item>
+        <item>"The source did not provide a timestamp"</item>
+        <item>"Not recorded"</item>
+        <item>"Take ownership"</item>
+        <item>"✓ Mark as resolved"</item>
+        <item>"Reopen incident"</item>
+        <item>"Share analysis…"</item>
+        <item>"Share analysis"</item>
+        <item>"Open incident"</item>
+        <item>"Notification belongs to another server"</item>
+        <item>"Read status has not synced yet; it will be retried"</item>
+        <item>"Updating server…"</item>
+        <item>"Status updated on server"</item>
+        <item>"Update not confirmed"</item>
+        <item>"Check your connection. Reload the incident or retry to confirm the status."</item>
+        <item>"Reload details"</item>
+        <item>"Resolution notes"</item>
+        <item>"No resolution notes yet."</item>
+        <item>"Record findings, fixes or handover information under your current account."</item>
+        <item>"Findings / resolution…"</item>
+        <item>"Note"</item>
+        <item>"Save note"</item>
+        <item>"Note saved on server"</item>
+        <item>"Note save not confirmed"</item>
+        <item>"Save not confirmed. Your draft is kept for another attempt."</item>
+        <item>"Incidents sent to you, with original logs and AI results when available."</item>
+        <item>"Sign in to view notifications"</item>
+        <item>"Connection and automatic alerts"</item>
+        <item>"The API returned duplicate notifications. Refresh to retry."</item>
+        <item>"The API repeated a notification page. Refresh to retry."</item>
+        <item>"Your session expired or inbox access was denied. Sign in again with your developer account."</item>
+        <item>"Your inbox is not ready. Check authentication and the server connection."</item>
+        <item>"Could not load notifications. Check your connection and retry."</item>
+        <item>"Could not confirm marking all as read. Try again later."</item>
+        <item>"Your inbox"</item>
+        <item>"Read status is saved per developer account."</item>
+        <item>"Connect to the server to receive notifications."</item>
+        <item>"Unread"</item>
+        <item>"Read"</item>
+        <item>"Mark all as read"</item>
+        <item>"Showing the previous update."</item>
+        <item>"● Unread"</item>
+        <item>"Open incident and AI details"</item>
+        <item>"No notifications yet"</item>
+        <item>"Load more notifications"</item>
+        <item>"read"</item>
+        <item>"unread"</item>
+        <item>"Receiving server alerts"</item>
+        <item>"Connect automatic alerts"</item>
+        <item>"Not synced with server yet"</item>
+        <item>"Check API connection"</item>
+        <item>"Stop automatic notifications"</item>
+        <item>"Enable automatic notifications"</item>
+        <item>"Sync now"</item>
+        <item>"SDK ready; waiting for Firebase configuration and device registration"</item>
+        <item>"This build has no Firebase support. Install a configured build to receive push."</item>
+        <item>"Disable FCM push"</item>
+        <item>"Enable / register FCM push"</item>
+        <item>"Checking server connection…"</item>
+        <item>"Server connected"</item>
+        <item>"Could not connect to server"</item>
+        <item>"Account / Change password"</item>
+        <item>"Developer login / Forgot password"</item>
+        <item>"Use localhost server"</item>
+        <item>"SYNC INTERVAL (SECONDS)"</item>
+        <item>"Polling interval (5–300 seconds)"</item>
+        <item>"Notifications come from the server inbox. The session token is updated after sign-in."</item>
+        <item>"LogLens server connection"</item>
+        <item>"Enter a value from 5 to 300 seconds"</item>
+        <item>"Allow LogLens notifications"</item>
+        <item>"Enable notification permission and the incident notification channel to receive alerts."</item>
+        <item>"Later"</item>
+        <item>"Open settings"</item>
+        <item>"Could not start monitoring. Open the app and retry."</item>
+        <item>"Notification permission is unavailable. Use Sync now to view incidents in the app."</item>
+        <item>"Refreshing server inbox…"</item>
+        <item>"Could not connect"</item>
+        <item>"Could not sync. Check your connection and developer session."</item>
+        <item>"just now"</item>
+        <item>"Exception type breakdown"</item>
+        <item>"OCCURRENCES"</item>
+        <item>"Could not load statistics. Check the connection or server response."</item>
+        <item>"Explore exception types, monthly trends and recurring incidents."</item>
+        <item>"Most errors first"</item>
+        <item>"Fewest errors first"</item>
+        <item>"Connect to load statistics."</item>
+        <item>"No metrics yet. Check your connection and sign-in, then retry."</item>
+        <item>"Settings / Sign in"</item>
+        <item>"View matching incidents →"</item>
+        <item>"Events received during the year with your selected filters."</item>
+        <item>"Exception types"</item>
+        <item>"Affected projects"</item>
+        <item>"Monthly occurrences"</item>
+        <item>"No incidents in the selected year"</item>
+        <item>"Exception type breakdown"</item>
+        <item>"Grouped by root exception. Tap a type to filter all statistics."</item>
+        <item>"No exception types match these filters."</item>
+        <item>"Collapse legend"</item>
+        <item>"View all exception types"</item>
+        <item>"Project ranking"</item>
+        <item>"Most errors first"</item>
+        <item>"Fewest errors first"</item>
+        <item>"Loading rankings…"</item>
+        <item>"No ranking data yet."</item>
+        <item>"No matching projects."</item>
+        <item>"View more projects"</item>
+        <item>"Recurring incidents"</item>
+        <item>"Top 10 recurring groups by project, environment, exception and code location."</item>
+        <item>"No recurring-incident data yet."</item>
+        <item>"No incident groups have occurred more than once within these filters."</item>
+        <item>"Code location unknown"</item>
+        <item>"View example incident and AI →"</item>
+        <item>"Analyzed: {0}"</item>
+        <item>"Updated: {0}"</item>
+        <item>"Updated {0}"</item>
+        <item>"Project: {0}"</item>
+        <item>"Environment: {0}"</item>
+        <item>"Ranking: {0}"</item>
+        <item>"Year: {0}"</item>
+        <item>"Year {0}"</item>
+        <item>"Month {0}"</item>
+        <item>"Project #{0}"</item>
+        <item>"Incident #{0}"</item>
+        <item>"Type: {0}"</item>
+        <item>"Developer code: {0}"</item>
+        <item>"Loaded {0} incidents · Newest received first"</item>
+        <item>"Inbox · {0} unread"</item>
+        <item>"Sent to {0}"</item>
+        <item>"Read at: {0}"</item>
+        <item>"Preview · {0}"</item>
+        <item>"Not synced: {0}"</item>
+        <item>"Last synced: {0}"</item>
+        <item>"Inbox refreshed · {0} notifications"</item>
+        <item>"{0} minutes ago"</item>
+        <item>"{0} hours ago"</item>
+        <item>"{0} incidents"</item>
+        <item>"{0} occurrences"</item>
+        <item>"{0} incidents"</item>
+        <item>"{0} occurrences"</item>
+        <item>"{0} total incidents"</item>
+        <item>"{0} resolved  ·  {1} unresolved"</item>
+        <item>"TOTAL OCCURRENCES · {0}"</item>
+        <item>"Peak month: {0} · {1}"</item>
+        <item>"Last occurrence: {0}"</item>
+        <item>"Peak: {0}"</item>
+        <item>"12 months of {0}. Tap the chart to explore monthly counts."</item>
+        <item>"Recorded {0}"</item>
+        <item>"Profile photo for {0}"</item>
+        <item>"View profile for {0}"</item>
+        <item>"{0} · You"</item>
+        <item>"{0} incidents · {1}"</item>
+        <item>"Showing the Top 20 of {0} developers. Summary totals include everyone."</item>
+        <item>"Unknown developer"</item>
+        <item>"New system incident"</item>
+        <item>"New incident in {0} · {1}"</item>
+        <item>"New incident in {0}"</item>
+        <item>"Dev: {0} · Tap for details"</item>
+        <item>"Unknown developer · Tap for details"</item>
+        <item>"LogLens notifications are active"</item>
+        <item>"Connected to the server"</item>
+        <item>"New incident alerts"</item>
+        <item>"LogLens server connection"</item>
+    </string-array>
+</resources>

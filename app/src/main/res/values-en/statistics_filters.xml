@@ -1,0 +1,20 @@
+<resources>
+    <string name="statistics_title">Statistics</string>
+    <string name="statistics_subtitle">Error trends and impact across projects</string>
+    <string name="statistics_refresh">Refresh statistics</string>
+    <string name="statistics_loading">Loading statistics…</string>
+    <string name="statistics_filter_title">Advanced filters</string>
+    <string name="statistics_filter_hint">Choose a statistics scope, then tap Apply.</string>
+    <string name="statistics_period">REPORTING PERIOD</string>
+    <string name="statistics_year">Reporting year</string>
+    <string name="statistics_year_value">Year %1$d</string>
+    <string name="statistics_all_projects">All projects</string>
+    <string name="statistics_all_environments">All environments</string>
+    <string name="statistics_ranking">PROJECT RANKING</string>
+    <string name="statistics_order">Display order</string>
+    <string name="statistics_order_desc">Most errors first</string>
+    <string name="statistics_order_asc">Fewest errors first</string>
+    <string name="statistics_exception">EXCEPTION TYPE</string>
+    <string name="statistics_exception_hint">Leave empty to include all error types. You can also select a type directly on the chart.</string>
+    <string name="statistics_exception_placeholder">Example: java.lang.NullPointerException</string>
+</resources>

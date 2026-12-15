@@ -78,6 +78,16 @@ public final class ServerClient {
       }
     } finally { c.disconnect(); }
   }
+  public DeveloperTopData developerTop(int year,int month,String fromDate,String toDate,String metric,String project,String environment)throws Exception{
+    String query="?metric="+ApiSettings.encode(metric)+"&limit=20";
+    if(!fromDate.isEmpty())query+="&fromDate="+ApiSettings.encode(fromDate)+"&toDate="+ApiSettings.encode(toDate);
+    else{query+="&year="+year;if(month>0)query+="&month="+month;}
+    if(!"Tất cả".equals(project))query+="&project="+ApiSettings.encode(project);
+    if(!"Tất cả".equals(environment))query+="&environment="+ApiSettings.encode(environment);
+    DeveloperTopData result=new DeveloperTopData(request("GET",settings.path("developerTop")+query,null,200));
+    if(!result.metric.equals(metric)||(!fromDate.isEmpty()&&(!result.fromDate.equals(fromDate)||!result.toDate.equals(toDate))))throw new IOException("API trả bộ lọc xếp hạng khác yêu cầu");
+    return result;
+  }
   public StatisticsData statistics(int year,String project,String environment,String exceptionType,String projectOrder) throws Exception {
     String query="?year="+year+"&projectOrder="+ApiSettings.encode(projectOrder);
     if(!"Tất cả".equals(project))query+="&project="+ApiSettings.encode(project);
@@ -163,8 +173,8 @@ public final class ServerClient {
     MonitorStore.Alert a=new MonitorStore.Alert();a.remoteId=row.getString("id");a.remoteBaseUrl=base;a.id="API:"+a.remoteId;
     a.incidentId=row.getString("incidentId");a.recipient=row.getString("recipient");a.body=row.getString("body");
     a.createdAt=row.getLong("createdAt");a.read=row.getBoolean("read");a.readAt=row.optLong("readAt",0);
-    a.title=row.optString("title",a.incidentId);a.project=row.optString("project");a.environment=row.optString("environment");
-    a.severity=row.optString("severity","UNKNOWN");a.recipientId=row.optString("recipientId");a.accountScope=accountScope;
+    a.codeAuthor=row.optString("codeAuthor","");a.title=row.optString("title",a.incidentId);a.project=row.optString("project");a.environment=row.optString("environment");
+    a.severity=row.optString("severity","UNKNOWN");a.analysisStatus=row.optString("analysisStatus","");a.recipientId=row.optString("recipientId");a.accountScope=accountScope;
     return a;
   }
   public static final class NotificationPage {
@@ -201,17 +211,28 @@ public final class ServerClient {
     return new NotificationPage(result,next,latest,developer,unread);
   }
   public static final class NotificationChanges {
-    public final NotificationPage page;public final String nextAfterId;public final boolean hasMore;
+    public final NotificationPage page;public final String nextAfterId;public final boolean hasMore;public List<MonitorStore.Alert> updates;
     NotificationChanges(NotificationPage page,String nextAfterId,boolean hasMore){this.page=page;this.nextAfterId=nextAfterId;this.hasMore=hasMore;}
   }
-  public NotificationChanges notificationChanges(String afterId) throws Exception {
+  public NotificationChanges notificationChanges(String afterId) throws Exception {return notificationChanges(afterId,Collections.emptyList());}
+  public NotificationChanges notificationChanges(String afterId,Collection<String> pendingIds) throws Exception {
+    if(pendingIds.size()>50)throw new IOException("Quá nhiều thông báo chờ cập nhật");
+    for(String id:pendingIds)if(!id.matches("[1-9][0-9]{0,18}"))throw new IOException("ID thông báo không hợp lệ");
     if(!afterId.matches("0|[1-9][0-9]{0,18}"))throw new IOException("Mốc đồng bộ không hợp lệ");
-    JSONObject response=deviceResponse(request("GET",settings.path("notificationChanges")+"?limit=100&afterId="+ApiSettings.encode(afterId),null,200));
+    JSONObject response=deviceResponse(request("GET",settings.path("notificationChanges")+"?limit=100&afterId="+ApiSettings.encode(afterId)+(pendingIds.isEmpty()?"":"&pendingIds="+ApiSettings.encode(String.join(",",pendingIds))),null,200));
     NotificationPage page=decodeNotificationPage(response,100,"");String next=response.getString("nextAfterId");
     long previous=Long.parseLong(afterId),last=previous;
     for(MonitorStore.Alert notice:page.notifications){long current=Long.parseLong(notice.remoteId);if(current<=last)throw new IOException("API changes không tăng dần ID");last=current;}
     if(!Long.toString(last).equals(next))throw new IOException("API changes trả sai mốc kế tiếp");
-    return new NotificationChanges(page,next,response.getBoolean("hasMore"));
+    NotificationChanges result=new NotificationChanges(page,next,response.getBoolean("hasMore"));
+    JSONArray updates=response.optJSONArray("updatedNotifications");
+    if(updates!=null){
+      if(updates.length()>50)throw new IOException("Quá nhiều cập nhật thông báo");
+      List<MonitorStore.Alert> received=new ArrayList<>();Set<String> seen=new HashSet<>();
+      for(int n=0;n<updates.length();n++){MonitorStore.Alert notice=alert(updates.getJSONObject(n));if(!pendingIds.contains(notice.remoteId)||!seen.add(notice.remoteId)||!notice.recipientId.equals(page.developerId))throw new IOException("Cập nhật thông báo không hợp lệ");received.add(notice);}
+      result.updates=received;
+    }
+    return result;
   }
   public List<MonitorStore.Alert> notifications() throws Exception {
     JSONArray rows=pages("notifications","notifications");List<MonitorStore.Alert> result=new ArrayList<>();Set<String> ids=new HashSet<>();
@@ -237,6 +258,7 @@ public final class ServerClient {
   }
   public JSONObject me() throws Exception {return request("GET",settings.path("me"),null,200);}
   public JSONObject developerProfile() throws Exception {return request("GET",settings.path("profile"),null,200);}
+  public JSONObject updateDeveloperProfile(String name,String phone,String email) throws Exception {return request("PUT",settings.path("profile"),new JSONObject().put("name",name).put("phoneNumber",phone).put("email",email),200);}
   public JSONObject updateDeveloperProfile(String name,String phone) throws Exception {return request("PUT",settings.path("profile"),new JSONObject().put("name",name).put("phoneNumber",phone),200);}
   public JSONObject updateDeveloperAvatar(String image) throws Exception {return request("PUT",settings.path("profileAvatar"),new JSONObject().put("image",image),200);}
   public JSONObject readIncidentNotifications(String incidentId) throws Exception {

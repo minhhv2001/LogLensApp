@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">PHÂN TÍCH LỖI</string>
+    <string name="app_name">LogLens</string>
     <string name="use_server_inbox">Dùng API hộp thư thông báo</string>
     <string name="use_server_projects">Dùng API danh mục dự án</string>
     <string name="local_backend_url" translatable="false">http://localhost:1703/loglens/api/v1</string>

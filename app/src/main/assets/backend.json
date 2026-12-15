@@ -33,7 +33,8 @@
     "statistics": "/statistics",
     "notificationChanges": "/notifications/changes",
     "profile": "/developers/me",
-    "profileAvatar": "/developers/me/avatar"
+    "profileAvatar": "/developers/me/avatar",
+    "developerTop": "/statistics/developers/top"
   },
   "autoConnect": true
 }

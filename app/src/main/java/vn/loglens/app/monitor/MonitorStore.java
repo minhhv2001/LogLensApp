@@ -17,7 +17,7 @@ public final class MonitorStore {
     public long createdAt, readAt;
     public boolean read;
     public String remoteId = "", remoteBaseUrl = "";
-    public String title="", project="", environment="", severity="UNKNOWN", recipientId="", accountScope="";
+    public String title="", project="", environment="", codeAuthor="", severity="UNKNOWN", analysisStatus="", recipientId="", accountScope="";
     public boolean pendingRead;
   }
   private final SharedPreferences prefs;
@@ -58,7 +58,7 @@ public final class MonitorStore {
         a.recipient = row.getString("recipient"); a.body = row.getString("body");
         a.createdAt = row.getLong("createdAt"); a.read = row.getBoolean("read"); a.readAt=row.optLong("readAt",0);
         a.remoteId = row.optString("remoteId", ""); a.remoteBaseUrl = row.optString("remoteBaseUrl", ""); a.pendingRead = row.optBoolean("pendingRead");
-        a.title=row.optString("title");a.project=row.optString("project");a.environment=row.optString("environment");a.severity=row.optString("severity","UNKNOWN");a.recipientId=row.optString("recipientId");a.accountScope=row.optString("accountScope"); alerts.add(a);
+        a.codeAuthor=row.optString("codeAuthor");a.title=row.optString("title");a.project=row.optString("project");a.environment=row.optString("environment");a.severity=row.optString("severity","UNKNOWN");a.analysisStatus=row.optString("analysisStatus","");a.recipientId=row.optString("recipientId");a.accountScope=row.optString("accountScope"); alerts.add(a);
       }
       autoAlerts = prefs.getBoolean("auto", true);
       criticalAlerts = prefs.getBoolean("critical", true); highAlerts = prefs.getBoolean("high", true);
@@ -139,6 +139,7 @@ public final class MonitorStore {
     for (Alert a : alerts) if (a.incidentId.equals(i.id) && a.recipient.equals(i.owner) && !a.read) return a;
     Alert a = new Alert(); a.id = "AL-" + Long.toString(System.nanoTime(), 36);
     a.incidentId = i.id; a.recipient = i.owner; a.createdAt = System.currentTimeMillis();
+    a.project=i.project;a.environment=i.environment;a.codeAuthor=i.codeAuthor;a.severity=i.analysis==null?"UNKNOWN":i.analysis.severity;a.analysisStatus=i.analysisStatus;
     a.body = report(i); alerts.add(0, a); save(); return a;
   }
 
@@ -220,7 +221,7 @@ public final class MonitorStore {
       for (Alert a : alerts) notices.put(new JSONObject().put("id", a.id)
           .put("incidentId", a.incidentId).put("recipient", a.recipient).put("body", a.body)
           .put("createdAt", a.createdAt).put("read", a.read).put("readAt",a.readAt).put("remoteId", a.remoteId).put("remoteBaseUrl", a.remoteBaseUrl).put("pendingRead", a.pendingRead).put("title",a.title).put("project",a.project).put("environment",a.environment)
-          .put("severity",a.severity).put("recipientId",a.recipientId).put("accountScope",a.accountScope));
+          .put("codeAuthor",a.codeAuthor).put("severity",a.severity).put("analysisStatus",a.analysisStatus).put("recipientId",a.recipientId).put("accountScope",a.accountScope));
       prefs.edit().putString("incidents", rows.toString()).putString("alerts", notices.toString())
           .putBoolean("auto", autoAlerts).putBoolean("critical", criticalAlerts)
           .putBoolean("high", highAlerts).apply();

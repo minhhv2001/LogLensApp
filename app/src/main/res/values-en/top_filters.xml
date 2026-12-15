@@ -1,0 +1,15 @@
+<resources>
+    <string name="top_filter_title">Top Dev filters</string>
+    <string name="top_filter_hint">Choose a period and scope, then tap Apply.</string>
+    <string name="top_filter_period">RANKING PERIOD</string>
+    <string name="top_filter_time_mode">Report by</string>
+    <string name="top_filter_year_mode">Full year</string>
+    <string name="top_filter_month_mode">Month</string>
+    <string name="top_filter_range_mode">Date range</string>
+    <string name="top_filter_month">Month</string>
+    <string name="top_filter_month_value">Month %1$02d</string>
+    <string name="top_filter_from">From date</string>
+    <string name="top_filter_to">To date</string>
+    <string name="top_filter_range_hint">Includes both start and end dates. Maximum range: 5 years.</string>
+    <string name="top_filter_invalid_range">End date must be on or after start date. Maximum range: 5 years.</string>
+</resources>

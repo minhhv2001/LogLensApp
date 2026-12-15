@@ -61,19 +61,22 @@ import vn.loglens.app.monitor.PushSupport;
 import static vn.loglens.app.ui.MonitorUi.*;
 
 /** Native Android client for LogLens. */
-public final class MainActivity extends Activity {
+public final class MainActivity extends PreferenceActivity {
   private static final int IMPORT_LOG = 40, MAX_LOG_BYTES = 64 * 1024;
-  private static final String[] TABS = {"Tổng quan", "Sự cố", "Phân tích", "Thông báo", "Thống kê", "Cá nhân"};
+  private static final String[] TABS = {"Tổng quan", "Sự cố", "Phân tích", "Thông báo", "Thống kê", "Cá nhân", "Top"};
   private static final int[] ICONS = {R.drawable.ic_dashboard, R.drawable.ic_incident,
-      R.drawable.ic_analyze, R.drawable.ic_bell, R.drawable.ic_chart, R.drawable.ic_auth_user};
+      R.drawable.ic_analyze, R.drawable.ic_bell, R.drawable.ic_chart, R.drawable.ic_auth_user, R.drawable.ic_top};
   private MonitorStore store;
   private DashboardPanel dashboard;
   private StatisticsPanel statistics;
+  private DeveloperTopPanel developerTop;
   private String listExceptionType="";
   private IncidentListPanel incidentList;
   private NotificationListPanel notificationList;
   private AccountDialogs accounts;
   private ProfilePanel profilePanel;
+  private ProfileDrawer drawerMenu;
+  private AccountAvatarView accountAvatar;
   private String pendingNotificationId, pendingNotificationBase;
   private int detailRequestVersion;
   private LinearLayout header, content, nav;
@@ -82,6 +85,7 @@ public final class MainActivity extends Activity {
   private String environment = "Tất cả", severity = "Tất cả", status = "Tất cả", query = "";
   private String detailId, logInput = "", inputService = DemoData.SERVICES[0], inputEnvironment = "Test";
   private boolean rawExpanded;
+  private String updateOperation="",updatingIncidentId="";
   private String noteDraftFor;
   private LogAnalyzer.Analysis analysis;
   private boolean updating, activityVisible, authenticationRedirecting;
@@ -94,19 +98,21 @@ public final class MainActivity extends Activity {
   private final android.os.Handler inboxHandler=new android.os.Handler(android.os.Looper.getMainLooper());
   private final Runnable inboxTick=new Runnable(){@Override public void run(){
     if(!activityVisible||isDestroyed())return;
-    if(ServerConfig.hasSession(MainActivity.this)&&!ServerConfig.active(MainActivity.this))refreshInboxQuietly();
+    if(!ServerConfig.hasSession(MainActivity.this)){showLogin();return;}
+    if(!ServerConfig.active(MainActivity.this))refreshInboxQuietly();
     inboxHandler.postDelayed(this,Math.max(15,ServerConfig.pollSeconds(MainActivity.this))*1000L);
   }};
   private final SharedPreferences.OnSharedPreferenceChangeListener syncListener = (preferences, key) -> {
-    if ("lastSync".equals(key) || "error".equals(key) || "pushState".equals(key) || "authRevision".equals(key)) runOnUiThread(() -> {
+    if ("lastSync".equals(key) || "error".equals(key) || "pushState".equals(key) || "authRevision".equals(key) || "developerProfile".equals(key)) runOnUiThread(() -> {
       if (isDestroyed() || store == null) return;
       if ("authRevision".equals(key)) {
         String scope=ServerConfig.notificationScope(MainActivity.this);
         if(!scope.equals(displayedAccountScope)){noteDraftFor=null;noteDraft="";detailId=null;displayedAccountScope=scope;}
         if (!ServerConfig.hasSession(MainActivity.this)) { detailRequestVersion++; detailId = null; }
-        dashboard.invalidate(); statistics.invalidate(); incidentList.invalidate(); notificationList.invalidate(); if(profilePanel!=null)profilePanel.invalidate();
+        dashboard.invalidate(); statistics.invalidate(); if(developerTop!=null)developerTop.invalidate(); incidentList.invalidate(); notificationList.invalidate(); if(profilePanel!=null)profilePanel.invalidate();
         render(); if(ServerConfig.hasSession(MainActivity.this))refreshInboxQuietly(); return;
       }
+      if(drawerMenu!=null)drawerMenu.refreshIfOpen();
       buildHeader(); buildNav();
       if (tab == 3 && detailId == null) { if("lastSync".equals(key))notificationList.invalidate(); renderBody(); }
     });
@@ -144,7 +150,7 @@ public final class MainActivity extends Activity {
     if (tab == 2) tab = 0;
     dashboard = new DashboardPanel(this, () -> {
       if (activityVisible && tab == 0 && detailId == null && content != null) renderBody();
-    }, this::serverSettings, new DashboardPanel.Actions() {
+    }, new DashboardPanel.Actions() {
       @Override public void detail(String id) { openRemoteIncident(id, false); }
       @Override public void list(String project, String env, long from, long to, String state, String level) {
         projectFilter = project; environment = env.equals("PRODUCTION") ? "Production" : env.equals("TEST") ? "Test" : env.equals("STAGING") ? "Staging" : env;
@@ -152,7 +158,8 @@ public final class MainActivity extends Activity {
         serviceFilter = sourceFilter = "Tất cả"; query = ""; listExceptionType = ""; switchTab(1);
       }
     });
-    statistics = new StatisticsPanel(this, this::serverSettings, new StatisticsPanel.Actions() {
+    dashboard.restore(state);
+    statistics = new StatisticsPanel(this, new StatisticsPanel.Actions() {
       @Override public void detail(String id) { openRemoteIncident(id, false); }
       @Override public void list(String project, String env, long from, long toExclusive, String exceptionType) {
         projectFilter = project; environment = env.equals("PRODUCTION") ? "Production" : env.equals("TEST") ? "Test" : env.equals("STAGING") ? "Staging" : env;
@@ -161,8 +168,9 @@ public final class MainActivity extends Activity {
       }
     });
     statistics.restore(state);
-    incidentList = new IncidentListPanel(this, this::serverSettings, this::resetListFilters, this::incidentCard);
-    notificationList = new NotificationListPanel(this, this::serverSettings, this::buildNav, id -> { hideKeyboard(); openRemoteIncident(id, true); });
+    developerTop=new DeveloperTopPanel(this);developerTop.restore(state);
+    incidentList = new IncidentListPanel(this, this::resetListFilters, this::incidentCard);
+    notificationList = new NotificationListPanel(this, this::buildNav, id -> { hideKeyboard(); openRemoteIncident(id, true); });
     accounts = new AccountDialogs(this, () -> {
       if (isDestroyed()) return;
       render();
@@ -173,9 +181,12 @@ public final class MainActivity extends Activity {
       }
     });
     profilePanel=new ProfilePanel(this,()->{if(activityVisible&&tab==5&&detailId==null&&content!=null)renderBody();},new ProfilePanel.Actions(){
-      public void password(){accounts.changePassword();}public void verifyEmail(){accounts.verifyEmail();}public void logout(){accounts.logout();}public void settings(){serverSettings();}
+      public void password(){accounts.changePassword();}public void verifyEmail(){accounts.verifyEmail();}public void logout(){accounts.logout();}public void settings(){appSettings();}
     });
     setContentView(R.layout.activity_main);
+    drawerMenu=new ProfileDrawer(this,findViewById(R.id.drawer_host),new ProfileDrawer.Actions(){
+      public int selectedTab(){return tab;}public void tab(int next){switchTab(next);}public void password(){accounts.changePassword();}public void settings(){appSettings();}public void logout(){accounts.logout();}
+    });
     View root = findViewById(R.id.root);
     root.setOnApplyWindowInsetsListener((v, insets) -> {
       if (Build.VERSION.SDK_INT >= 30) {
@@ -191,7 +202,7 @@ public final class MainActivity extends Activity {
     nav = findViewById(R.id.bottom_nav); scroll = findViewById(R.id.main_scroll);
     render();
     consumeNotification(getIntent());
-    if (store.loadFailed) new AlertDialog.Builder(this).setTitle("Chưa đọc được dữ liệu cục bộ")
+    if (store.loadFailed) new UiDialog(this).setTitle("Chưa đọc được dữ liệu cục bộ")
         .setMessage("Dữ liệu cũ được giữ nguyên. Kiểm tra kết nối server để tải lại dữ liệu.")
         .setPositiveButton("Đã hiểu", null).show();
   }
@@ -200,10 +211,10 @@ public final class MainActivity extends Activity {
     super.onStart(); if(authenticationRedirecting||store==null)return; activityVisible = true; ServerConfig.prefs(this).registerOnSharedPreferenceChangeListener(syncListener);
     inboxHandler.removeCallbacks(inboxTick);inboxHandler.post(inboxTick);
   }
-  @Override protected void onDestroy() { inboxHandler.removeCallbacks(inboxTick); detailRequestVersion++; if (statistics != null) statistics.close(); if (dashboard != null) dashboard.close(); if (incidentList != null) incidentList.close(); if (notificationList != null) notificationList.close(); if(profilePanel!=null)profilePanel.close(); super.onDestroy(); }
-  @Override protected void onStop() { activityVisible = false; inboxHandler.removeCallbacks(inboxTick); if (statistics != null) statistics.pause(); if (notificationList != null) notificationList.pause(); if (incidentList != null) incidentList.pause(); if (dashboard != null) dashboard.pause(); if(profilePanel!=null)profilePanel.pause(); ServerConfig.prefs(this).unregisterOnSharedPreferenceChangeListener(syncListener); super.onStop(); }
+  @Override protected void onDestroy() { inboxHandler.removeCallbacks(inboxTick); detailRequestVersion++; if (statistics != null) statistics.close(); if(developerTop!=null)developerTop.close(); if (dashboard != null) dashboard.close(); if (incidentList != null) incidentList.close(); if (notificationList != null) notificationList.close(); if(profilePanel!=null)profilePanel.close(); super.onDestroy(); }
+  @Override protected void onStop() { activityVisible = false; inboxHandler.removeCallbacks(inboxTick); if (statistics != null) statistics.pause(); if(developerTop!=null)developerTop.pause(); if (notificationList != null) notificationList.pause(); if (incidentList != null) incidentList.pause(); if (dashboard != null) dashboard.pause(); if(profilePanel!=null)profilePanel.pause(); ServerConfig.prefs(this).unregisterOnSharedPreferenceChangeListener(syncListener); super.onStop(); }
   @Override protected void onResume() {
-    super.onResume(); if(authenticationRedirecting||store==null)return; if(!ServerConfig.hasSession(this)){showLogin();return;} if (dashboard != null) dashboard.resume(); if (content != null) { store = new MonitorStore(this); render(); }
+    super.onResume(); if(refreshAppearance())return; if(authenticationRedirecting||store==null)return; if(!ServerConfig.hasSession(this)){showLogin();return;} if (dashboard != null) dashboard.resume(); if (content != null) { store = new MonitorStore(this); render(); }
   }
   @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); if(!ServerConfig.hasSession(this)){showLogin();return;} consumeNotification(intent); }
   private void consumeNotification(Intent intent) {
@@ -216,7 +227,7 @@ public final class MainActivity extends Activity {
   private void openRemoteIncident(String id) { openRemoteIncident(id, true); }
   private void openRemoteIncident(String id, boolean notification) {
     hideKeyboard(); final int requestVersion = ++detailRequestVersion;
-    final int returnTab = notification ? 3 : tab == 4 ? 4 : tab == 3 ? 3 : 1;
+    final int returnTab=notification?3:(tab==0||tab==3||tab==4||tab==6?tab:1);
     if (id == null || !id.matches("[A-Za-z0-9_.:-]{1,200}")) { toast("Thông báo thiếu mã lỗi hợp lệ"); return; }
     if (notification) { pendingNotificationId = id; pendingNotificationBase = ServerConfig.url(this); }
     if (notification && !ServerConfig.hasSession(this)) {
@@ -240,7 +251,7 @@ public final class MainActivity extends Activity {
           String message = failure instanceof ServerClient.ApiException && ((ServerClient.ApiException)failure).status == 404
               ? "Lỗi này không còn tồn tại hoặc bạn không có quyền xem. Thông báo vẫn chưa được đánh dấu đã xem."
               : "Chưa tải được chi tiết lỗi. Kiểm tra kết nối rồi thử lại; thông báo vẫn chưa được đánh dấu đã xem.";
-          new AlertDialog.Builder(this).setTitle("Chưa mở được chi tiết lỗi").setMessage(message)
+          new UiDialog(this).setTitle("Chưa mở được chi tiết lỗi").setMessage(message)
               .setNegativeButton("Đóng", null).setPositiveButton("Thử lại", (dialog, which) -> openRemoteIncident(id, notification)).show();
         });
       }
@@ -256,12 +267,14 @@ public final class MainActivity extends Activity {
     }, "loglens-notification-read").start();
   }
   private void showNotificationIncident(String id, int returnTab) {
-    if (!id.equals(detailId)) { noteDraft = ""; noteId = java.util.UUID.randomUUID().toString(); }
+    if (!id.equals(detailId)) { noteDraftFor = null; noteDraft = ""; noteId = java.util.UUID.randomUUID().toString(); }
     tab = returnTab; detailId = id; render(); scroll.scrollTo(0, 0);
   }
 
   @Override protected void onSaveInstanceState(Bundle out) {
     out.putString("noteDraftFor", noteDraftFor);
+    if(dashboard!=null)dashboard.save(out);
+    if(developerTop!=null)developerTop.save(out);
     if (statistics != null) statistics.save(out); out.putString("listExceptionType", listExceptionType);
     out.putString("pendingNotificationId", pendingNotificationId); out.putString("pendingNotificationBase", pendingNotificationBase);
     out.putInt("tab", tab); out.putString("environment", environment); out.putString("severity", severity);
@@ -283,6 +296,7 @@ public final class MainActivity extends Activity {
   }
 
   private void switchTab(int next) {
+    if(drawerMenu!=null)drawerMenu.closeIfOpen();
     pendingNotificationId = pendingNotificationBase = null; detailRequestVersion++; hideKeyboard(); if (dashboard != null) dashboard.pause(); tab = next; detailId = null; rawExpanded = false; render(); scroll.scrollTo(0, 0);
     if (next != 1 && incidentList != null) incidentList.pause();
   }
@@ -290,6 +304,7 @@ public final class MainActivity extends Activity {
   private void showLogin(){
     if(authenticationRedirecting||isFinishing())return;
     authenticationRedirecting=true;detailRequestVersion++;
+    if(drawerMenu!=null)drawerMenu.hideForLogin();
     View root=findViewById(R.id.root);if(root!=null)root.setVisibility(View.INVISIBLE);
     Intent login=new Intent(this,LoginActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);LoginActivity.copyNotification(getIntent(),login);
     if(pendingNotificationId!=null){login.putExtra(IncidentNotifications.EXTRA_INCIDENT,pendingNotificationId);if(pendingNotificationBase!=null)login.putExtra(IncidentNotifications.EXTRA_SERVER,pendingNotificationBase);}
@@ -299,25 +314,48 @@ public final class MainActivity extends Activity {
 
   private void buildHeader() {
     if(authenticationRedirecting||header==null)return;
-    header.setVisibility(tab==5&&detailId==null?View.GONE:View.VISIBLE);
-    header.removeAllViews();
-    LinearLayout top = row(this); top.setPadding(dp(this, 20), dp(this, 12), dp(this, 18), dp(this, 12));
-    ImageView logo = new ImageView(this); logo.setImageResource(R.drawable.ic_loglens);
-    top.addView(logo, lp(this, 35, 35));
-    LinearLayout brand = column(this); brand.setPadding(dp(this, 10), 0, 0, 0);
-    brand.addView(text(this, "PHÂN TÍCH LỖI", 23, INK, true)); brand.addView(label(this, "PTDV · GIÁM SÁT EXCEPTION"));
-    top.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
-    TextView demo = pill(this, ServerConfig.configured(this) ? "● SERVER" : "CẤU HÌNH", GREEN, 0xFFE5F5F0);
-    demo.setMinHeight(dp(this, 40)); demo.setGravity(Gravity.CENTER);
-    demo.setOnClickListener(v -> serverSettings()); demo.setContentDescription("Cấu hình kết nối LogLensApp");
-    top.addView(demo); header.addView(top);
-    View line = new View(this); line.setBackgroundColor(LINE); header.addView(line, lp(this, -1, 1));
+    header.setVisibility(View.VISIBLE);
+    if(header.getChildCount()==0){
+      LinearLayout top=row(this);top.setPadding(dp(this,12),dp(this,6),dp(this,12),dp(this,6));
+      ImageView menu=new ImageView(this);menu.setImageResource(R.drawable.ic_menu);menu.setColorFilter(INK);
+      menu.setPadding(dp(this,12),dp(this,12),dp(this,12),dp(this,12));menu.setContentDescription("Mở menu cá nhân");menu.setFocusable(true);
+      menu.setOnClickListener(v->{hideKeyboard();if(drawerMenu!=null)drawerMenu.open();});top.addView(menu,lp(this,48,48));
+      TextView brand=text(this,"LOGLENS",22,BRAND,true);brand.setGravity(Gravity.CENTER);brand.setSingleLine(true);brand.setLetterSpacing(.08f);
+      top.addView(brand,new LinearLayout.LayoutParams(0,dp(this,48),1));
+      accountAvatar=new AccountAvatarView(this);accountAvatar.setFocusable(true);accountAvatar.setOnClickListener(this::showAccountMenu);
+      top.addView(accountAvatar,lp(this,48,48));header.addView(top);
+      View line=new View(this);line.setBackgroundColor(LINE);header.addView(line,lp(this,-1,1));
+    }
+    accountAvatar.update(ServerConfig.profile(this));
+  }
+
+  private void showAccountMenu(View anchor){
+    hideKeyboard();if(!ServerConfig.hasSession(this)){showLogin();return;}
+    android.widget.PopupMenu popup=new android.widget.PopupMenu(this,anchor,Gravity.END);
+    popup.getMenu().add(0,1,0,UiText.text(this,"Đổi mật khẩu")).setIcon(R.drawable.ic_auth_lock);
+    popup.getMenu().add(0,2,1,UiText.text(this,"Cài đặt")).setIcon(R.drawable.ic_profile_settings);
+    popup.getMenu().add(0,3,2,UiText.text(this,"Đăng xuất")).setIcon(R.drawable.ic_drawer_logout);
+    for(int i=0;i<popup.getMenu().size();i++){
+      android.view.MenuItem item=popup.getMenu().getItem(i);android.graphics.drawable.Drawable icon=item.getIcon();
+      if(icon!=null){icon=icon.mutate();icon.setTint(item.getItemId()==3?RED:BRAND);item.setIcon(icon);}
+    }
+    if(Build.VERSION.SDK_INT>=29)popup.setForceShowIcon(true);
+    popup.setOnMenuItemClickListener(item->{
+      if(!ServerConfig.hasSession(this)){showLogin();return true;}
+      switch(item.getItemId()){
+        case 1:accounts.changePassword();return true;
+        case 2:appSettings();return true;
+        case 3:accounts.logout();return true;
+        default:return false;
+      }
+    });
+    popup.show();
   }
 
   private void buildNav() {
     if(authenticationRedirecting||nav==null)return;
     nav.removeAllViews();
-    for (int n : new int[]{0, 1, 4, 3, 5}) {
+    for (int n : new int[]{0, 1, 4, 6, 3, 5}) {
       final int next=n;LinearLayout item=column(this);item.setGravity(Gravity.CENTER);item.setOnClickListener(v->switchTab(next));item.setFocusable(true);
       long unread=n==3&&ServerConfig.hasSession(this)?ServerConfig.unreadNotifications(this):0;
       item.setContentDescription(TABS[n]+(unread>0?", "+unread+" thông báo chưa đọc":""));
@@ -332,6 +370,7 @@ public final class MainActivity extends Activity {
   }
 
   private void renderBody() {
+    if(developerTop!=null&&(tab!=6||detailId!=null))developerTop.pause();
     if(profilePanel!=null&&(tab!=5||detailId!=null))profilePanel.pause();
     if (statistics != null && (tab != 4 || detailId != null)) statistics.pause();
     if (notificationList != null && (tab != 3 || detailId != null)) notificationList.pause();
@@ -344,6 +383,7 @@ public final class MainActivity extends Activity {
       case 2: analyzeScreen(); break;
       case 4: insights(); break;
       case 5: profilePanel.render(content); break;
+      case 6: developerTop.render(content); break;
       default: alerts(); break;
     }
   }
@@ -391,7 +431,7 @@ public final class MainActivity extends Activity {
   private void overview() { dashboard.render(content); }
 
   private void picker(LinearLayout parent, String title, String current, String[] values, Choice action) {
-    TextView b = button(this, title + ": " + current + " ▾", false, () -> new AlertDialog.Builder(this)
+    TextView b = button(this, title + ": " + current + " ▾", false, () -> new UiDialog(this)
         .setTitle(title).setItems(values, (d, n) -> action.select(values[n])).show());
     b.setTextSize(11); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
     if (parent.getChildCount() > 0) p.leftMargin = dp(this, 6); parent.addView(b, p);
@@ -416,7 +456,7 @@ public final class MainActivity extends Activity {
   private long rangeStart(long now) { return listWindow > 0 ? now - listWindow : listStart; }
   private long rangeEnd(long now) { return listWindow > 0 ? now : listEnd; }
   private void chooseListTime() {
-    new AlertDialog.Builder(this).setTitle("Lọc thời gian phát sinh / ghi nhận")
+    new UiDialog(this).setTitle("Lọc thời gian phát sinh / ghi nhận")
         .setItems(new String[]{"Tất cả thời gian", "1 giờ vừa qua", "24 giờ vừa qua", "7 ngày vừa qua", "Chọn khoảng ngày giờ…"}, (d, n) -> {
           if (n < 4) { listWindow = new long[]{0, IncidentAnalytics.HOUR, 24 * IncidentAnalytics.HOUR, 7 * 24 * IncidentAnalytics.HOUR}[n]; listStart = listEnd = 0; renderBody(); return; }
           long now = System.currentTimeMillis();
@@ -465,48 +505,18 @@ public final class MainActivity extends Activity {
       severity = "Tất cả"; status = "Tất cả"; render(); scroll.scrollTo(0, 0); }); parent.addView(r);
   }
 
-  private void incidents() {
-    title("INCIDENT INBOX", "Sự cố hệ thống", "Danh sách lỗi từ server · Chọn một lỗi để xem chẩn đoán AI.");
-    LinearLayout filters = row(this); picker(filters, "Dự án", projectFilter, projectChoices(true), v -> { projectFilter = v; renderBody(); });
-    TextView time = button(this, "Thời gian: " + rangeLabel() + " ▾", false, this::chooseListTime); time.setTextSize(11);
-    LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1); tp.leftMargin = dp(this, 6); filters.addView(time, tp);
-    content.addView(filters); gap(content, 12);
-    EditText search = input(this, "Tìm lỗi, class, người code hoặc máy nguồn…", query, false);
-    search.setFilters(new InputFilter[]{new InputFilter.LengthFilter(200)});
-    search.setContentDescription("Tìm kiếm sự cố"); content.addView(search, lp(this, -1, 49)); gap(content, 12);
-    LinearLayout results = column(this);
-    search.addTextChangedListener(watcher(value -> { query = value; incidentList.render(results, incidentFilters(), true); }));
-    content.addView(button(this, "Môi trường · Mức độ · Trạng thái ▾", false, this::secondaryFilters), lp(this, -1, -2)); gap(content, 10);
-    if (!environment.equals("Tất cả") || !severity.equals("Tất cả") || !status.equals("Tất cả")) {
-      content.addView(muted(this, environment + " · " + severity + " · " + status)); gap(content, 8);
-    }
-    if (!listExceptionType.isEmpty()) { content.addView(button(this, "Exception: " + listExceptionType + " · Bỏ lọc ×", false, () -> { listExceptionType = ""; renderBody(); })); gap(content, 10); }
-    content.addView(results); drawIncidents(results);
-    if (!sourceFilter.equals("Tất cả") || !serviceFilter.equals("Tất cả") || !projectFilter.equals("Tất cả") || listWindow != 0) {
-      long now = System.currentTimeMillis();
-      LinearLayout context = column(this); LinearLayout line = row(this);
-      line.addView(muted(this, "Bộ lọc đang dùng · " + projectFilter + (serviceFilter.equals("Tất cả") ? "" : " · " + serviceFilter)
-          + (sourceFilter.equals("Tất cả") ? "" : " · " + sourceFilter)), new LinearLayout.LayoutParams(0, -2, 1));
-      TextView reset = text(this, "Đặt lại toàn bộ bộ lọc", 10, BRAND, true); reset.setMinHeight(dp(this, 40)); reset.setGravity(Gravity.CENTER);
-      reset.setOnClickListener(v -> resetListFilters()); line.addView(reset); context.addView(line);
-      if (listWindow != 0) context.addView(text(this, date(rangeStart(now)) + " → " + date(rangeEnd(now)), 11, MUTED, false)); gap(context, 12);
-      content.addView(context, content.indexOfChild(results));
-    }
+  private void incidents(){
+    LinearLayout heading=column(this);content.addView(heading);gap(content,15);
+    LinearLayout searchBar=row(this);searchBar.setPadding(dp(this,12),0,dp(this,5),0);round(searchBar,WHITE,14,true);ImageView magnifier=new ImageView(this);magnifier.setImageResource(R.drawable.ic_search);magnifier.setColorFilter(MUTED);searchBar.addView(magnifier,lp(this,20,20));
+    EditText search=input(this,getString(R.string.incidents_search_hint),query,false);search.setBackgroundColor(android.graphics.Color.TRANSPARENT);search.setPadding(dp(this,10),dp(this,12),dp(this,5),dp(this,12));search.setFilters(new InputFilter[]{new InputFilter.LengthFilter(200)});search.setContentDescription(getString(R.string.incidents_search));search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);searchBar.addView(search,new LinearLayout.LayoutParams(0,-2,1));
+    android.widget.FrameLayout clear=new android.widget.FrameLayout(this);ImageView close=new ImageView(this);close.setImageResource(R.drawable.ic_drawer_close);close.setColorFilter(MUTED);clear.addView(close,new android.widget.FrameLayout.LayoutParams(dp(this,17),dp(this,17),Gravity.CENTER));feedback(clear,android.graphics.Color.TRANSPARENT,12);clear.setContentDescription(getString(R.string.incidents_clear_search));clear.setFocusable(true);clear.setVisibility(query.isEmpty()?View.INVISIBLE:View.VISIBLE);clear.setOnClickListener(view->search.setText(""));searchBar.addView(clear,lp(this,38,44));content.addView(searchBar,lp(this,-1,-2));gap(content,11);
+    LinearLayout filters=row(this);LinearLayout filter=row(this);filter.setGravity(Gravity.CENTER);filter.setMinimumHeight(dp(this,44));filter.setPadding(dp(this,12),dp(this,10),dp(this,12),dp(this,10));feedback(filter,SOFT,12);ImageView filterIcon=new ImageView(this);filterIcon.setImageResource(R.drawable.ic_filter);filterIcon.setColorFilter(BRAND);filter.addView(filterIcon,lp(this,19,19));TextView label=text(this,getString(R.string.incidents_filter),12,BRAND,true);label.setPadding(dp(this,7),0,0,0);filter.addView(label);
+    int active=IncidentFiltersDialog.activeCount(incidentFilters());if(active>0){TextView badge=text(this,String.valueOf(active),10,WHITE,true);badge.setGravity(Gravity.CENTER);round(badge,BRAND,9,false);LinearLayout.LayoutParams position=lp(this,18,18);position.leftMargin=dp(this,7);filter.addView(badge,position);}filter.setFocusable(true);filter.setContentDescription(getString(R.string.incidents_advanced));filter.setOnClickListener(view->advancedIncidentFilters());filters.addView(filter);
+    TextView selected=text(this,IncidentFiltersDialog.summary(this,incidentFilters()),11,MUTED,false);selected.setPadding(dp(this,12),0,0,0);selected.setMaxLines(2);selected.setEllipsize(android.text.TextUtils.TruncateAt.END);filters.addView(selected,new LinearLayout.LayoutParams(0,-2,1));content.addView(filters);gap(content,13);
+    LinearLayout results=column(this);content.addView(results);search.addTextChangedListener(watcher(value->{query=value;clear.setVisibility(value.isEmpty()?View.INVISIBLE:View.VISIBLE);incidentList.render(results,incidentFilters(),true,heading);}));search.setOnEditorActionListener((view,action,event)->{if(action==android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH){hideKeyboard();return true;}return false;});incidentList.render(results,incidentFilters(),false,heading);
   }
-  private android.widget.Spinner filterSpinner(LinearLayout form, String title, String[] values, String selected) {
-    form.addView(label(this, title)); gap(form, 5);
-    android.widget.Spinner spinner = new android.widget.Spinner(this);
-    spinner.setAdapter(new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, values));
-    for (int n = 0; n < values.length; n++) if (values[n].equals(selected)) spinner.setSelection(n);
-    spinner.setContentDescription(title); form.addView(spinner, lp(this, -1, 48)); gap(form, 12); return spinner;
-  }
-  private void secondaryFilters() {
-    LinearLayout form = column(this); pad(form, 20);
-    android.widget.Spinner env = filterSpinner(form, "Môi trường", new String[]{"Tất cả", "Production", "Staging", "Test"}, environment);
-    android.widget.Spinner level = filterSpinner(form, "Mức độ", new String[]{"Tất cả", "Nghiêm trọng", "Cao", "Trung bình", "Thấp", "Chưa phân loại"}, severity);
-    android.widget.Spinner state = filterSpinner(form, "Trạng thái", new String[]{"Tất cả", "Mới", "Đang xử lý", "Đã xử lý"}, status);
-    new AlertDialog.Builder(this).setTitle("Bộ lọc sự cố").setView(form).setNegativeButton("Hủy", null)
-        .setPositiveButton("Áp dụng", (d, w) -> { environment = env.getSelectedItem().toString(); severity = level.getSelectedItem().toString(); status = state.getSelectedItem().toString(); renderBody(); }).show();
+  private void advancedIncidentFilters(){
+    hideKeyboard();new IncidentFiltersDialog(this,incidentFilters(),filters->{projectFilter=filters.project;environment=filters.environment;severity=filters.severity;status=filters.status;query=filters.query;serviceFilter=IncidentFiltersDialog.all(filters.function)?"Tất cả":filters.function;sourceFilter=IncidentFiltersDialog.all(filters.source)?"Tất cả":filters.source;listExceptionType=filters.exceptionType;listWindow=filters.window;listStart=filters.from;listEnd=filters.to;renderBody();},this::resetListFilters).show(projectChoices(true));
   }
   private IncidentListPanel.Filters incidentFilters() {
     return new IncidentListPanel.Filters(projectFilter, environment, severity, status, query,
@@ -516,27 +526,12 @@ public final class MainActivity extends Activity {
     incidentList.render(target, incidentFilters(), false);
   }
   private void incidentCard(Incident i) { incidentCard(content, i); }
-  private void incidentCard(LinearLayout parent, Incident i) {
-    LinearLayout c = card(this); LinearLayout tags = row(this);
-    tags.addView(pill(this, i.analysis.severity, severityColor(i.analysis.severity), severityFill(i.analysis.severity)));
-    tags.addView(text(this, "  " + i.environment.toUpperCase(Locale.ROOT), 9,
-        i.environment.equals("Production") ? AMBER : MUTED, true), new LinearLayout.LayoutParams(0, -2, 1));
-    tags.addView(text(this, "↗", 19, MUTED, false)); c.addView(tags); gap(c, 12);
-    c.addView(text(this, shortException(i.analysis.exception), 17, INK, true)); gap(c, 5);
-    c.addView(text(this, ProjectCatalog.display(i) + " · " + i.service, 12, BRAND, true)); gap(c, 7);
-    c.addView(text(this, "Người code: " + ProjectCatalog.author(i), 11, INK, false)); gap(c, 5);
-    c.addView(muted(this, "Gần nhất: " + date(ProjectCatalog.eventTime(i)))); gap(c, 5);
-    c.addView(text(this, IncidentAnalytics.source(i), 10, MUTED, false)); gap(c, 5);
-    TextView summary = muted(this, i.analysis.summary); summary.setMaxLines(2); c.addView(summary); gap(c, 13);
-    LinearLayout meta = row(this);
-    meta.addView(text(this, "● " + i.status, 10, i.open() ? MUTED : GREEN, true), new LinearLayout.LayoutParams(0, -2, 1));
-    meta.addView(text(this, i.occurrences + " lượt  ·  " + relative(i.lastSeen), 10, MUTED, false)); c.addView(meta);
-    c.setOnClickListener(v -> { hideKeyboard(); if (!i.remoteId.isEmpty()) openRemoteIncident(i.remoteId, false); else openIncident(i.id); }); c.setFocusable(true);
-    c.setContentDescription(i.id + ", " + ProjectCatalog.display(i) + ", " + i.service + ", " + i.analysis.exception + ", " + i.status); addCard(parent, c);
+  private void incidentCard(LinearLayout parent,Incident incident){
+    IncidentCardView.add(this,parent,incident,()->{hideKeyboard();if(!incident.remoteId.isEmpty())openRemoteIncident(incident.remoteId,false);else openIncident(incident.id);});
   }
   private void openIncident(String id) { detailRequestVersion++; hideKeyboard();
     Incident cached = store.incident(id); if (cached != null && !cached.remoteId.isEmpty()) { openRemoteIncident(id, false); return; }
-    if (!id.equals(detailId)) { noteDraft = ""; noteId = java.util.UUID.randomUUID().toString(); }
+    if (!id.equals(detailId)) { noteDraftFor = null; noteDraft = ""; noteId = java.util.UUID.randomUUID().toString(); }
     detailId = id; rawExpanded = false; renderBody(); scroll.scrollTo(0, 0); }
 
   private void detail() {
@@ -548,7 +543,7 @@ public final class MainActivity extends Activity {
     content.addView(text(this, shortException(a.exception), 26, INK, true)); gap(content, 12);
     LinearLayout badges = row(this); badges.addView(pill(this, a.severity, severityColor(a.severity), severityFill(a.severity)));
     TextView env = pill(this, i.environment, BRAND, SOFT); LinearLayout.LayoutParams ep = lp(this, -2, -2); ep.leftMargin = dp(this, 7);
-    badges.addView(env, ep); content.addView(badges); gap(content, 15);
+    badges.addView(env, ep); content.addView(badges); gap(content, 10);content.addView(StatusBadge.create(this,i.status),lp(this,-2,-2));gap(content,15);
     LinearLayout service = card(this); service.addView(text(this, i.service, 17, INK, true)); gap(service, 6);
     service.addView(pill(this, "DỰ ÁN · " + ProjectCatalog.display(i), BRAND, SOFT)); gap(service, 10);
     service.addView(text(this, "Người code: " + ProjectCatalog.author(i), 14, INK, true)); gap(service, 5);
@@ -559,9 +554,15 @@ public final class MainActivity extends Activity {
     service.addView(muted(this, "Máy nguồn: " + (i.sourceHost.isEmpty() ? ProjectCatalog.UNKNOWN : i.sourceHost)
         + "\nPhiên bản: " + (i.release.isEmpty() ? ProjectCatalog.UNKNOWN : i.release)
         + "\nLog và thông tin nguồn là mẫu đầu tiên được giữ để đối chiếu; bộ đếm và thời gian gần nhất vẫn được cập nhật khi lỗi lặp.")); gap(service, 12);
-    service.addView(muted(this, i.occurrences + " lượt ghi nhận  ·  " + i.status));
+    service.addView(muted(this, i.occurrences + " lượt ghi nhận"));
     if (i.occurrences > 1 && i.sampleOccurredAt > 0) { gap(service, 6); service.addView(muted(this, "Thời gian mẫu log đang xem: " + date(i.sampleOccurredAt))); } gap(service, 14);
     service.addView(muted(this, "Người tiếp nhận: " + (i.owner.isEmpty() ? "Chưa có" : i.owner))); addCard(content, service);
+    if (!i.status.equals("Mới") && canEdit(i)) {
+      if (i.open()) content.addView(incidentAction(i,"✓ Đánh dấu đã xử lý",true,()->updateIncident(i,"Đã xử lý","")));
+      else content.addView(incidentAction(i,"Mở lại sự cố",false,()->updateIncident(i,"Mới","")));
+    } else if (!i.status.equals("Mới")) content.addView(muted(this, "Sự cố được cập nhật bởi Dev tiếp nhận: " + i.owner));
+    if (i.resolvedAt > 0) { gap(content, 8); content.addView(muted(this, "Hoàn thành lúc: " + date(i.resolvedAt))); }
+    gap(content, 16); notes(i);
     content.addView(button(this, "Làm mới chi tiết / phân tích", false, () -> openRemoteIncident(i.id, false))); gap(content, 12);
     LinearLayout interpretation = card(this); interpretation.addView(pill(this, "✦  DIỄN GIẢI TIẾNG VIỆT", BRAND, SOFT)); gap(interpretation, 13);
     if (!i.analysisStatus.isEmpty()) {
@@ -588,14 +589,6 @@ public final class MainActivity extends Activity {
         + "\nThời gian chẩn đoán: " + (i.analyzedAt > 0 || i.analysisDurationMs > 0 ? i.analysisDurationMs + " ms" : "Chưa ghi nhận")
         + "\nGhi nhận đầu: " + date(i.firstSeen) + "\nGhi nhận gần nhất: " + date(i.lastSeen)
         + "\nCập nhật gần nhất: " + date(i.updatedAt))); addCard(content, timeline);
-    if (i.status.equals("Mới")) {
-      content.addView(button(this, "Nhận xử lý", true, () -> updateIncident(i, "Đang xử lý", "")));
-    } else if (canEdit(i)) {
-      if (i.open()) content.addView(button(this, "✓ Đánh dấu đã xử lý", true, () -> updateIncident(i, "Đã xử lý", "")));
-      else content.addView(button(this, "Mở lại sự cố", false, () -> updateIncident(i, "Mới", "")));
-    } else content.addView(muted(this, "Sự cố được cập nhật bởi Dev tiếp nhận: " + i.owner));
-    if (i.resolvedAt > 0) { gap(content, 8); content.addView(muted(this, "Hoàn thành lúc: " + date(i.resolvedAt))); }
-    gap(content, 16); notes(i);
     gap(content, 10); content.addView(button(this, "Chia sẻ bản phân tích…", false, () -> {
       Intent send = new Intent(Intent.ACTION_SEND); send.setType("text/plain");
       send.putExtra(Intent.EXTRA_TEXT, store.report(i)); startActivity(Intent.createChooser(send, "Chia sẻ bản phân tích"));
@@ -682,7 +675,7 @@ public final class MainActivity extends Activity {
   private void chooseSample() {
     List<Incident> samples = DemoData.incidents(); String[] labels = new String[samples.size()];
     for (int n = 0; n < labels.length; n++) labels[n] = shortException(samples.get(n).analysis.exception);
-    new AlertDialog.Builder(this).setTitle("Chọn exception mẫu").setItems(labels, (d, n) -> {
+    new UiDialog(this).setTitle("Chọn exception mẫu").setItems(labels, (d, n) -> {
       Incident selected = samples.get(n); logInput = selected.analysis.log; inputService = selected.service;
       inputProject = selected.project; inputAuthor = selected.codeAuthor;
       inputEnvironment = selected.environment; analysis = null; renderBody();
@@ -733,7 +726,7 @@ public final class MainActivity extends Activity {
   private void showAlert(MonitorStore.Alert notice) {
     store.markRead(notice); syncReadFlags(); buildNav(); TextView body = text(this, notice.body, 13, INK, false); pad(body, 20); body.setTextIsSelectable(true);
     ScrollView sc = new ScrollView(this); sc.addView(body);
-    new AlertDialog.Builder(this).setTitle("Bản xem trước · " + notice.recipient).setView(sc)
+    new UiDialog(this).setTitle("Bản xem trước · " + notice.recipient).setView(sc)
         .setNegativeButton("Đóng", null)
         .setPositiveButton("Mở sự cố", (d, w) -> openAlert(notice))
         .setOnDismissListener(d -> { if (detailId == null && tab == 3) renderBody(); }).show();
@@ -753,10 +746,15 @@ public final class MainActivity extends Activity {
     org.json.JSONObject profile = ServerConfig.profile(this);
     return "ADMIN".equals(profile.optString("role")) || !incident.assignedDeveloperId.isEmpty() && incident.assignedDeveloperId.equals(profile.optString("id"));
   }
-  private void invalidateIncidentViews() { incidentList.invalidate(); dashboard.invalidate(); statistics.invalidate(); if(profilePanel!=null)profilePanel.invalidate(); }
+  private void invalidateIncidentViews() { incidentList.invalidate(); dashboard.invalidate(); statistics.invalidate(); if(developerTop!=null)developerTop.invalidate(); if(profilePanel!=null)profilePanel.invalidate(); }
+  private TextView incidentAction(Incident incident,String title,boolean primary,Runnable click){
+    TextView action=button(this,title,primary,click);action.setEnabled(!updating);
+    if(updating&&incident.id.equals(updatingIncidentId)&&"status".equals(updateOperation))UiBusy.show(action,"Đang cập nhật server…");
+    return action;
+  }
   private void updateIncident(Incident incident, String status, String owner) {
     if (updating) { toast("Đang cập nhật server…"); return; }
-    final ServerClient api = new ServerClient(this); updating = true; hideKeyboard();
+    final ServerClient api = new ServerClient(this); updating = true;updateOperation="status";updatingIncidentId=incident.id; hideKeyboard();if(incident.id.equals(detailId))renderBody();
     new Thread(() -> {
       try { Incident changed = api.update(incident, status, "");
         runOnUiThread(() -> { updating = false; if (isDestroyed() || !api.isCurrent(this)) return;
@@ -764,27 +762,56 @@ public final class MainActivity extends Activity {
           if (incident.id.equals(detailId)) renderBody(); toast("Đã cập nhật trạng thái trên server");
         });
       } catch (Exception failure) { runOnUiThread(() -> { updating = false; if (isDestroyed() || !api.isCurrent(this)) return;
-        new AlertDialog.Builder(this).setTitle("Chưa xác nhận cập nhật")
+        if(incident.id.equals(detailId))renderBody();
+        new UiDialog(this).setTitle("Chưa xác nhận cập nhật")
             .setMessage(failure instanceof ServerClient.ApiException ? failure.getMessage() : "Kiểm tra kết nối. Tải lại chi tiết hoặc thử lại để xác nhận trạng thái.")
             .setNegativeButton("Đóng", null).setPositiveButton("Tải lại chi tiết", (dialog, which) -> openRemoteIncident(incident.id, false)).show();
       }); }
     }, "loglens-status").start();
   }
   private void notes(Incident incident) {
-    LinearLayout form = card(this); form.addView(text(this, "Ghi chú xử lý", 17, INK, true)); gap(form, 8);
-    if (!canEdit(incident)) {
-      TextView value = text(this, incident.resolutionNote.isEmpty() ? "Chưa có ghi chú xử lý." : incident.resolutionNote, 13, INK, false); value.setTextIsSelectable(true); form.addView(value); addCard(content, form); return;
+    boolean editable = canEdit(incident);
+    boolean awaitingClaim = "Mới".equals(incident.status) && incident.assignedDeveloperId.isEmpty();
+    LinearLayout form = card(this);
+    form.addView(text(this, getString(R.string.incident_note_title), 17, INK, true)); gap(form, 8);
+    form.addView(muted(this, getString(R.string.incident_note_explanation))); gap(form, 12);
+    if (editable || awaitingClaim) {
+      if (!incident.id.equals(noteDraftFor)) { noteDraftFor = incident.id; noteDraft = incident.resolutionNote; }
     }
-    if (!incident.id.equals(noteDraftFor)) { noteDraftFor = incident.id; noteDraft = incident.resolutionNote; }
-    form.addView(muted(this, "Lưu kết quả kiểm tra, cách khắc phục hoặc thông tin bàn giao bằng tài khoản đang đăng nhập.")); gap(form, 10);
-    EditText note = input(this, "Kết quả kiểm tra / cách xử lý…", noteDraft, true); note.setContentDescription("Nội dung ghi chú");
-    note.setMinLines(3); note.setMaxLines(8); note.setTypeface(Typeface.DEFAULT); note.setFilters(new InputFilter[]{new InputFilter.LengthFilter(50000)});
-    note.addTextChangedListener(watcher(value -> noteDraft = value)); form.addView(note); gap(form, 10);
-    TextView save = button(this, updating ? "Đang lưu…" : "Lưu ghi chú", true, () -> saveNote(incident)); save.setEnabled(!updating); form.addView(save); addCard(content, form);
+    form.addView(label(this, getString(R.string.incident_note_label))); gap(form, 7);
+    EditText note = input(this, getString(R.string.incident_note_hint), editable || awaitingClaim ? noteDraft : incident.resolutionNote, true);
+    note.setContentDescription(getString(R.string.incident_note_label));
+    note.setMinLines(4); note.setMaxLines(10); note.setTypeface(Typeface.DEFAULT);
+    note.setFilters(new InputFilter[]{new InputFilter.LengthFilter(50000)});
+    if (editable || awaitingClaim) {
+      note.addTextChangedListener(watcher(value -> noteDraft = value));
+      note.setEnabled(!updating);
+    } else {
+      note.setKeyListener(null); note.setTextIsSelectable(true);
+      note.setHint(getString(R.string.incident_note_empty));
+    }
+    form.addView(note); gap(form, 10);
+    if (!editable) {
+      form.addView(muted(this, awaitingClaim ? getString(R.string.incident_note_claim_hint)
+          : getString(R.string.incident_note_read_only, incident.owner.isEmpty() ? getString(R.string.incident_note_assignee) : incident.owner)));
+      gap(form, 10);
+    }
+    if ("Mới".equals(incident.status)) {
+      form.addView(incidentAction(incident, "Nhận xử lý", true, () -> updateIncident(incident, "Đang xử lý", "")));
+      if (editable) gap(form, 10);
+    }
+    if (editable) {
+      TextView save = button(this, getString(R.string.incident_note_save), true, () -> saveNote(incident));
+      save.setEnabled(!updating);
+      if (updating && incident.id.equals(updatingIncidentId) && "note".equals(updateOperation)) UiBusy.show(save, "Đang lưu…");
+      form.addView(save);
+    }
+    addCard(content, form);
   }
   private void saveNote(Incident incident) {
+    if (!canEdit(incident)) { toast(getString(R.string.incident_note_claim_hint)); return; }
     if (updating) { toast("Đang cập nhật server…"); return; }
-    final String text = noteDraft.trim(); final ServerClient api = new ServerClient(this); hideKeyboard(); updating = true;
+    final String text = noteDraft.trim(); final ServerClient api = new ServerClient(this); hideKeyboard(); updating = true;updateOperation="note";updatingIncidentId=incident.id;if(incident.id.equals(detailId))renderBody();
     new Thread(() -> {
       try { Incident changed = api.note(incident, "", "", text);
         runOnUiThread(() -> { updating = false; if (isDestroyed() || !api.isCurrent(this)) return;
@@ -793,7 +820,8 @@ public final class MainActivity extends Activity {
           if (incident.id.equals(detailId)) renderBody(); toast("Đã lưu ghi chú trên server");
         });
       } catch (Exception failure) { runOnUiThread(() -> { updating = false; if (isDestroyed() || !api.isCurrent(this)) return;
-        new AlertDialog.Builder(this).setTitle("Chưa xác nhận lưu ghi chú")
+        if(incident.id.equals(detailId))renderBody();
+        new UiDialog(this).setTitle("Chưa xác nhận lưu ghi chú")
             .setMessage(failure instanceof ServerClient.ApiException ? failure.getMessage() : "Chưa xác nhận lưu. Bản đang nhập được giữ lại để thử lại.")
             .setPositiveButton("Đã hiểu", null).show();
       }); }
@@ -805,7 +833,7 @@ public final class MainActivity extends Activity {
     c.addView(muted(this, ServerConfig.url(this)));
     String error = ServerConfig.prefs(this).getString("error", ""); long last = ServerConfig.prefs(this).getLong("lastSync", 0);
     gap(c, 6); c.addView(muted(this, !error.isEmpty() ? "Chưa đồng bộ: " + error : last == 0 ? "Chưa đồng bộ server" : "Đồng bộ gần nhất: " + date(last)));
-    gap(c, 12); c.addView(button(this, "Cấu hình server", false, this::serverSettings)); gap(c, 9);
+    gap(c, 12);
     c.addView(button(this, "Kiểm tra kết nối API", false, this::checkApi)); gap(c, 9);
     c.addView(button(this, ServerConfig.active(this) ? "Dừng nhận noti tự động" : "Bật nhận noti tự động", true, () -> {
       if (ServerConfig.active(this)) { stopService(new Intent(this, ServerSyncService.class)); ServerConfig.prefs(this).edit().putBoolean("running", false).apply(); render(); }
@@ -815,7 +843,7 @@ public final class MainActivity extends Activity {
     c.addView(muted(this, ServerConfig.prefs(this).getString("pushState", PushSupport.available() ? "Đã có SDK; chờ cấu hình Firebase và backend đăng ký thiết bị" : "Bản app này chưa có Firebase; cần cài bản đã cấu hình để nhận push."))); gap(c, 9);
     c.addView(button(this, ServerConfig.prefs(this).getBoolean("pushEnabled", false) ? "Tắt push FCM" : "Bật / đăng ký push FCM", false, () -> {
       if (ServerConfig.prefs(this).getBoolean("pushEnabled", false)) PushSupport.disable(this);
-      else if (!IncidentNotifications.allowed(this)) {
+      else if (!IncidentNotifications.systemAllowed(this)) {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
           requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 56);
         else startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
@@ -832,49 +860,25 @@ public final class MainActivity extends Activity {
       try {
         org.json.JSONObject info = api.connectionInfo();
         String name = info.optString("application", "LogLensBE"), version = info.optString("version", "");
-        runOnUiThread(() -> { if (!isDestroyed() && api.isCurrent(this)) new AlertDialog.Builder(this)
+        runOnUiThread(() -> { if (!isDestroyed() && api.isCurrent(this)) new UiDialog(this)
             .setTitle("Đã kết nối server")
             .setMessage(name + (version.isEmpty() ? "" : " · " + version) + "\n" + api.baseUrl()
                 + "\n\nBackend đã phản hồi. Đăng nhập Dev để tải dữ liệu ứng dụng.")
             .setPositiveButton("Đóng", null).show(); });
-      } catch (Exception error) { runOnUiThread(() -> { if (!isDestroyed() && api.isCurrent(this)) new AlertDialog.Builder(this)
+      } catch (Exception error) { runOnUiThread(() -> { if (!isDestroyed() && api.isCurrent(this)) new UiDialog(this)
           .setTitle("Chưa kết nối được server").setMessage(error.getMessage()).setPositiveButton("Đã hiểu", null).show(); }); }
     }, "loglens-connection").start();
   }
-  private void serverSettings() {
-    LinearLayout form = column(this); pad(form, 20);
-    form.addView(button(this, ServerConfig.hasSession(this) ? "Tài khoản / Đổi mật khẩu" : "Đăng nhập Dev / Quên mật khẩu", true, () -> accounts.show())); gap(form, 12);
-    form.addView(muted(this, "URL backend gồm context path, ví dụ https://host/loglens/api. Máy ảo tự đổi localhost thành 10.0.2.2. App tự nhận JWT khi Dev đăng nhập.")); gap(form, 12);
-    EditText url = input(this, "Server URL", ServerConfig.url(this), false); form.addView(url); gap(form, 8);
-    form.addView(button(this, "Dùng server localhost", false, () -> url.setText(R.string.local_backend_url))); gap(form, 12);
+  private void appSettings(){hideKeyboard();startActivity(new Intent(this,SettingsActivity.class));}
 
-    gap(form, 10); form.addView(label(this, "CHU KỲ ĐỒNG BỘ (GIÂY)")); gap(form, 5);
-    EditText interval = input(this, "Chu kỳ polling (5–300 giây)", Integer.toString(ServerConfig.pollSeconds(this)), false);
-    interval.setInputType(android.text.InputType.TYPE_CLASS_NUMBER); form.addView(interval); gap(form, 10);
-    gap(form, 8); form.addView(muted(this, "App nhận thông báo từ hộp thư server. JWT được cập nhật sau khi đăng nhập."));
-    ScrollView settingsScroll = new ScrollView(this); settingsScroll.addView(form);
-    AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Kết nối server LogLensApp").setView(settingsScroll).setNegativeButton("Hủy", null).setPositiveButton("Lưu", null).create();
-    dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-      try {
-        String validated = ServerConfig.validateUrl(url.getText().toString());
-        int seconds; try { seconds = Integer.parseInt(interval.getText().toString()); } catch (NumberFormatException error) { seconds = 0; }
-        if (seconds < 5 || seconds > 300) { interval.setError("Nhập từ 5 đến 300 giây"); return; }
-        stopService(new Intent(this, ServerSyncService.class));
-        ServerConfig.save(this, validated, validated.equals(ServerConfig.url(this)) ? ServerConfig.key(this) : "");
-        ServerConfig.prefs(this).edit().putInt("pollSeconds", seconds).putBoolean("serverInbox", true).putBoolean("serverProjects", true).apply();
-        ServerConfig.prefs(this).edit().putBoolean("running", false).putString("error", "").putLong("lastSync", 0).apply();
-        dialog.dismiss(); render();
-      } catch (IllegalArgumentException error) { url.setError(error.getMessage()); }
-    })); dialog.show();
-  }
   private void startMonitoring() {
     if (!ServerConfig.hasSession(this)) { accounts.show(); return; }
     IncidentNotifications.channels(this);
     if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
       requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 55); return;
     }
-    if (!IncidentNotifications.allowed(this)) {
-      new AlertDialog.Builder(this).setTitle("Cho phép thông báo LogLensApp")
+    if (!IncidentNotifications.systemAllowed(this)) {
+      new UiDialog(this).setTitle("Cho phép thông báo LogLensApp")
           .setMessage("Bật quyền thông báo và kênh Chẩn đoán lỗi mới để nhận noti.")
           .setNegativeButton("Để sau", null).setPositiveButton("Mở cài đặt", (d,w) -> startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()))).show(); return;
     }
@@ -905,7 +909,7 @@ public final class MainActivity extends Activity {
     }, "loglens-sync-once").start();
   }
   private void about() {
-    new AlertDialog.Builder(this).setTitle("LogLensApp")
+    new UiDialog(this).setTitle("LogLensApp")
         .setMessage("Ứng dụng giám sát exception tập trung. Dữ liệu tổng quan và chẩn đoán được cung cấp bởi backend LogLens.")
         .setPositiveButton("Đóng", null).show();
   }
@@ -926,7 +930,7 @@ public final class MainActivity extends Activity {
       public void afterTextChanged(Editable editable) {}
     };
   }
-  private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
+  private void toast(String s) { UiToast.makeText(this, s, Toast.LENGTH_LONG).show(); }
   private String shortException(String full) { return full.substring(full.lastIndexOf('.') + 1); }
   private String date(long value) { return new SimpleDateFormat("HH:mm · dd/MM/yyyy", Locale.getDefault()).format(new Date(value)); }
   private String relative(long timestamp) {
@@ -934,6 +938,7 @@ public final class MainActivity extends Activity {
     return minutes == 0 ? "vừa xong" : minutes < 60 ? minutes + " phút trước" : minutes / 60 + " giờ trước";
   }
   @Override public void onBackPressed() {
+    if(drawerMenu!=null&&drawerMenu.closeIfOpen())return;
     detailRequestVersion++;
     if (detailId != null) { detailId = null; renderBody(); }
     else if (tab != 0) switchTab(0); else super.onBackPressed();
@@ -958,7 +963,7 @@ public final class MainActivity extends Activity {
       super.onDraw(c); float left = dp(getContext(), 8), right = getWidth() - left;
       float bottom = getHeight() - dp(getContext(), 28), top = dp(getContext(), 23), step = (right - left) / data.buckets.length;
       paint.setColor(LINE); paint.setStrokeWidth(dp(getContext(), 1)); c.drawLine(left, bottom, right, bottom, paint);
-      paint.setTextSize(dp(getContext(), 10)); paint.setTextAlign(Paint.Align.CENTER);
+      paint.setTextSize(sp(getContext(),10)); paint.setTextAlign(Paint.Align.CENTER);
       for (int n = 0; n < data.buckets.length; n++) {
         float x = left + step * n, height = (bottom - top) * data.buckets[n] / maximum;
         paint.setColor(n == selected ? RED : BRAND);

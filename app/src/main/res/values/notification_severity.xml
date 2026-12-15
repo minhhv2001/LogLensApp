@@ -1,0 +1,14 @@
+<resources>
+    <string name="notification_banner_title">%1$s · %2$s</string>
+    <string name="notification_banner_system">Hệ thống</string>
+    <string name="notification_banner_unknown_dev">Chưa xác định Dev</string>
+    <string name="notification_banner_dev">Dev: %1$s</string>
+    <string name="notification_banner_body">%1$s · Nhấn để xem chi tiết</string>
+    <string name="notification_level_critical">Nghiêm trọng</string>
+    <string name="notification_level_high">Cao</string>
+    <string name="notification_level_medium">Trung bình</string>
+    <string name="notification_level_low">Nhẹ</string>
+    <string name="notification_level_pending">Chờ phân loại</string>
+    <string name="notification_level_unknown">Chưa phân loại</string>
+    <string name="notification_level_unavailable">Chưa có phân tích AI</string>
+</resources>

@@ -8,7 +8,7 @@ import org.json.*;
 public final class DashboardData {
   public final long total, analyzed, fresh, processing, resolved;
   public final long[] levels;
-  public final Long duplicateEvents;
+  public final Long duplicateEvents,totalOccurrences,priorityTotal;
   public final List<Bucket> trend, projects;
   public final List<Priority> priority = new ArrayList<>();
   public static final class Bucket {
@@ -39,10 +39,13 @@ public final class DashboardData {
     if (fresh > total || processing > total - fresh || resolved != total - fresh - processing || sum != total || analyzed > total)
       throw new JSONException("Inconsistent dashboard totals");
     duplicateEvents = s.has("duplicateEvents") && !s.isNull("duplicateEvents") ? count(s,"duplicateEvents") : null;
+    totalOccurrences=s.isNull("totalOccurrences")?null:count(s,"totalOccurrences");priorityTotal=j.isNull("priorityTotal")?null:count(j,"priorityTotal");
+    if(totalOccurrences!=null&&(totalOccurrences<total||(duplicateEvents!=null&&duplicateEvents!=totalOccurrences-total)))throw new JSONException("Invalid dashboard occurrences");
     trend = buckets(j.optJSONArray("trend"), "label"); projects = buckets(j.optJSONArray("byProject"), "project");
     JSONArray rows = j.getJSONArray("priority");
     if (rows.length() > 5) throw new JSONException("Too many priority rows");
     for (int n = 0; n < rows.length(); n++) priority.add(new Priority(rows.getJSONObject(n)));
+    if(priorityTotal!=null&&(priorityTotal<priority.size()||priorityTotal>fresh+processing||priorityTotal>levels[0]+levels[1]))throw new JSONException("Invalid priority total");
     if (total == 0 && !priority.isEmpty()) throw new JSONException("Priority without errors");
   }
   private static List<Bucket> buckets(JSONArray rows, String key) throws JSONException {

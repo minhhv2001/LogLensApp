@@ -1,0 +1,20 @@
+<resources>
+    <string name="statistics_title">Thống kê</string>
+    <string name="statistics_subtitle">Xu hướng lỗi và mức độ ảnh hưởng theo dự án</string>
+    <string name="statistics_refresh">Làm mới thống kê</string>
+    <string name="statistics_loading">Đang tải thống kê…</string>
+    <string name="statistics_filter_title">Bộ lọc nâng cao</string>
+    <string name="statistics_filter_hint">Chọn phạm vi thống kê, sau đó bấm Áp dụng.</string>
+    <string name="statistics_period">THỜI GIAN THỐNG KÊ</string>
+    <string name="statistics_year">Năm thống kê</string>
+    <string name="statistics_year_value">Năm %1$d</string>
+    <string name="statistics_all_projects">Tất cả dự án</string>
+    <string name="statistics_all_environments">Tất cả môi trường</string>
+    <string name="statistics_ranking">XẾP HẠNG DỰ ÁN</string>
+    <string name="statistics_order">Thứ tự hiển thị</string>
+    <string name="statistics_order_desc">Nhiều lỗi trước</string>
+    <string name="statistics_order_asc">Ít lỗi trước</string>
+    <string name="statistics_exception">LOẠI EXCEPTION</string>
+    <string name="statistics_exception_hint">Để trống để xem tất cả loại lỗi. Có thể chọn trực tiếp một loại trên biểu đồ.</string>
+    <string name="statistics_exception_placeholder">Ví dụ: java.lang.NullPointerException</string>
+</resources>

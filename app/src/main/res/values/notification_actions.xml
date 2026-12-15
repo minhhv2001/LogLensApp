@@ -1,0 +1,8 @@
+<resources>
+    <string name="notifications_mark_all">Đánh dấu tất cả đã xem</string>
+    <string name="notifications_marking_all">Đang đánh dấu đã xem…</string>
+    <string name="notifications_view_detail">Xem chi tiết →</string>
+    <string name="notifications_view_detail_accessibility">Xem chi tiết lỗi: %1$s</string>
+    <string name="notifications_load_more">Xem thêm thông báo</string>
+    <string name="notifications_retry">Thử lại</string>
+</resources>

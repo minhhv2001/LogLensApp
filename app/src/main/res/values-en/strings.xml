@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">LogLens</string>
+    <string name="use_server_inbox">Use the notification inbox API</string>
+    <string name="use_server_projects">Use the project catalog API</string>
+    <string name="auth_brand_caption">Centralized exception monitoring</string>
+    <string name="auth_sign_in">Sign in</string>
+    <string name="auth_login_caption">Welcome back. Sign in to continue.</string>
+    <string name="auth_username">Username</string>
+    <string name="auth_username_hint">Enter username</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_password_hint">Enter password</string>
+    <string name="auth_forgot_password">Forgot password?</string>
+    <string name="auth_show_password">Show password</string>
+    <string name="auth_hide_password">Hide password</string>
+    <string name="auth_account_caption">Your account is provided by an administrator</string>
+    <string name="auth_logging_in">Signing in…</string>
+    <string name="auth_starting">Starting…</string>
+    <string name="auth_username_required">Enter your username</string>
+    <string name="auth_password_required">Enter your password</string>
+    <string name="auth_connection_failed">Could not connect to the server. Check your connection and try again.</string>
+    <string name="auth_login_failed">Could not sign in. Please try again.</string>
+    <string name="auth_session_invalid">The server returned an invalid sign-in session.</string>
+    <string name="auth_session_changed">Your connection or session changed. Please try again.</string>
+    <string name="auth_remember_password">Remember password</string>
+    <string name="auth_remember_failed">Signed in, but could not save your preference.</string>
+    <string name="auth_forget_failed">Could not remove saved credentials. Please try again.</string>
+</resources>

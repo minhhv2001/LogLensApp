@@ -20,6 +20,7 @@ public final class ApiSettings {
     endpoints.put("profile","/developers/me");
     endpoints.put("profileAvatar","/developers/me/avatar");
     endpoints.put("statistics","/statistics");
+    endpoints.put("developerTop","/statistics/developers/top");
     endpoints.put("notificationChanges","/notifications/changes");
     String[] authKeys={"login","me","logout","passwordCode","passwordChange","emailCode","emailVerify","passwordForgot","passwordReset"};
     String[] authPaths={"/auth/login","/auth/me","/auth/logout","/auth/password/send-code","/auth/password/change","/auth/email/send-code","/auth/email/verify","/auth/password/forgot","/auth/password/reset"};

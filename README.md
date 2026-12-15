@@ -30,3 +30,28 @@ Cấu hình FCM:
 5. Khi thử app local trên điện thoại thật, giữ `adb reverse tcp:1703 tcp:1703`. FCM đưa incident ID đến app; mở chi tiết vẫn cần kết nối tới API LogLens. Chưa có cấu hình Firebase thì app tiếp tục dùng polling.
 
 Tab Cá nhân: avatar do Dev chọn/xóa, sửa họ tên/số điện thoại, thông tin tài khoản, email, mã Dev, vai trò, ngày tham gia/đăng nhập gần nhất; số sự cố đã xử lý/đang xử lý lấy từ API `/developers/me` theo ID Dev đăng nhập. Đổi mật khẩu, xác thực email, cấu hình kết nối và đăng xuất dùng các luồng hiện có. Ảnh được thu nhỏ, chuẩn hóa JPEG và lưu qua API; không cần Firebase Storage. Trước khi chạy backend mới, người vận hành tự chạy `LogLens/database/developer_profile.sql` thêm PHONE_NUMBER và AVATAR_IMAGE. Không tự chạy SQL từ app.
+
+Menu cá nhân kéo từ cạnh trái sang phải hoặc mở bằng nút ba gạch. Có avatar/họ tên/email Dev, 6 mục điều hướng, số noti chưa đọc và đổi mật khẩu/cấu hình/đăng xuất. Chạm nền tối, vuốt sang trái hoặc Back để đóng. Theo yêu cầu người dùng: các lượt chỉnh sau chỉ sửa code, không tự build APK, chạy test hoặc cài app nếu chưa được yêu cầu.
+
+
+Tab Top nằm ngay cạnh Thống kê: Tổng quan → Sự cố → Thống kê → Top → Thông báo → Cá nhân. Top Dev lấy trực tiếp API /statistics/developers/top, mặc định 01/01–31/12 năm hiện tại; lọc theo năm, tháng hoặc khoảng ngày, dự án/môi trường. Có xếp hạng theo số sự cố hoặc lượt exception, biểu đồ Top 10 kéo ngang với avatar trên đầu cột và danh sách Top 20. Ảnh thiếu hiển thị chữ viết tắt tên Dev. Chạm cột hoặc dòng Dev để xem số liệu, đồng hạng dùng cùng số hạng. Dữ liệu chưa xác định được tác giả hiển thị riêng. Không cần SQL mới; chức năng avatar dùng cột hồ sơ đã bổ sung trước đó. Chỉ sửa source, không build APK/test/cài app tự động.
+
+
+Thông báo hệ thống dùng logo LogLens và nội dung ngắn: “Có lỗi HRM · TEST”, “Dev: HÀ VĂN MINH · Nhấn để xem chi tiết”. FCM và polling dùng chung cách hiển thị; không đưa summary AI, exception hoặc vị trí code lên banner. Nhấn vẫn đi tới đúng chi tiết sự cố và xóa banner vừa nhấn. Backend cũ thiếu metadata thì hiện thông báo chung, không tự đoán dự án/Dev.
+
+
+Cá nhân → Cài đặt (cũng mở được từ avatar và drawer) có bật/tắt banner lỗi, ngôn ngữ và cỡ chữ. Lựa chọn lưu trong preferences của điện thoại, không cần DB/API mới. Tắt banner chặn cả FCM/polling và xóa banner lỗi đang hiện, vẫn đồng bộ hộp thư/trạng thái xem và giữ thông báo dịch vụ foreground theo quy định Android. Bật lại hiển thị trạng thái quyền Android và có lối mở cài đặt quyền.
+
+Ngôn ngữ hỗ trợ Tiếng Việt, English hoặc theo hệ thống (ưu tiên ngôn ngữ được hỗ trợ, mặc định Việt khi không có). Các nhãn/hộp thoại/bộ lọc hiện có dùng tài nguyên bản dịch; giá trị bộ lọc và nội dung log/AI/tên Dev từ server được giữ nguyên. Cỡ chữ theo hệ thống hoặc 90/100/115/130%, có xem trước; áp dụng qua Configuration khi mở lại màn, giữ phiên đăng nhập, tab và bộ lọc đã lưu. Kết nối máy chủ vẫn có trong Cài đặt. Không tự build/test/cài APK hay push.
+
+
+Khi mở từ icon: màn logo vẫn hiện, sau đó vào màn chính nếu phiên đăng nhập đã lưu còn hiệu lực. Không ép đăng nhập lại khi đóng/mở app. Phiên thiếu/hết hạn hoặc bị server thu hồi vẫn yêu cầu đăng nhập. Lưu mật khẩu chỉ là lựa chọn tự điền thông tin, độc lập với việc giữ phiên. Chức năng Đăng nhập lại do người dùng chủ động chọn vẫn có thể mở màn đăng nhập. Không thay đổi hạn JWT ở backend.
+
+
+Phiên đăng nhập mặc định tối đa 5 ngày từ lần đăng nhập bằng tài khoản/mật khẩu. App lưu `expiresAt` do backend cấp, không tự gia hạn; kiểm tra lại khi mở/resume và trong nhịp cập nhật hộp thư khi đang mở app. Đổi mật khẩu/xác thực email giữ hạn phiên gốc. Restart backend mới và đăng nhập lại một lần để nhận token 5 ngày; token cũ giữ nguyên hạn cũ.
+
+
+Nút OTP trong đổi mật khẩu/xác thực email/gửi lại mã đặt lại mật khẩu có nền tím và phản hồi chạm, spinner trong lúc HTTP đang gửi, chặn bấm lặp và đếm ngược 60 giây sau khi gửi thành công. Thời điểm gửi lại được lưu riêng theo server/email đã băm; không lưu mã OTP/mật khẩu. Đóng/mở lại form vẫn giữ đếm ngược; lỗi 429 dùng Retry-After của backend. Gửi lại sau 1 phút khác với hiệu lực mã 10 phút. Không build/test hay gửi mail thử tự động.
+
+
+Profile: các số Lỗi đã xử lý/Đang xử lý được căn giữa cả ô và nhãn. Chỉnh sửa hồ sơ cho sửa email; frontend nhận session mới khi đổi địa chỉ và cập nhật cùng lúc token/profile để không hiện màn đăng nhập thoáng qua. Các nút chung có ripple/hover tím. Lưu hồ sơ, đổi/xóa ảnh, xác thực email, đổi/đặt lại mật khẩu, cập nhật trạng thái sự cố, lưu ghi chú và đánh dấu tất cả thông báo có trạng thái chờ thật kèm spinner và chặn bấm lặp; dọn animation khi view đóng. Không build/test/cài app/push tự động.

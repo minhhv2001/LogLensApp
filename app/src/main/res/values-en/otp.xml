@@ -1,0 +1,7 @@
+<resources>
+    <string name="otp_send">Send OTP code</string>
+    <string name="otp_resend">Resend OTP code</string>
+    <string name="otp_sending">Sending code…</string>
+    <string name="otp_resend_countdown">Resend in %1$s</string>
+    <string name="otp_timing_hint">Resend after 1 minute. The verification code is valid for 10 minutes.</string>
+</resources>

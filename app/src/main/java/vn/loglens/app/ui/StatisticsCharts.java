@@ -25,9 +25,9 @@ final class StatisticsCharts {
       float radius=Math.min(cx,cy)-20*density;bounds.set(cx-radius,cy-radius,cx+radius,cy+radius);
       paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(23*density);paint.setStrokeCap(Paint.Cap.BUTT);paint.setColor(LINE);canvas.drawOval(bounds,paint);
       if(rows!=null&&total>0){float start=-90;for(int n=0;n<rows.size();n++){float sweep=(float)(360.0*rows.get(n).count/total);paint.setColor(COLORS[n%COLORS.length]);if(sweep>0)canvas.drawArc(bounds,start+Math.min(1,sweep/4),Math.max(0,sweep-Math.min(2,sweep/2)),false,paint);start+=sweep;}}
-      paint.setStyle(Paint.Style.FILL);paint.setTextAlign(Paint.Align.CENTER);paint.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));paint.setColor(INK);paint.setTextSize(30*density);
+      paint.setStyle(Paint.Style.FILL);paint.setTextAlign(Paint.Align.CENTER);paint.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));paint.setColor(INK);paint.setTextSize(sp(getContext(),30));
       canvas.drawText(rows==null?"—":java.text.NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN")).format(total),cx,cy+5*density,paint);
-      paint.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));paint.setTextSize(10*density);paint.setColor(MUTED);canvas.drawText("LƯỢT LỖI",cx,cy+27*density,paint);
+      paint.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));paint.setTextSize(sp(getContext(),10));paint.setColor(MUTED);canvas.drawText(UiText.text(getContext(),"LƯỢT LỖI"),cx,cy+27*density,paint);
     }
   }
 }
