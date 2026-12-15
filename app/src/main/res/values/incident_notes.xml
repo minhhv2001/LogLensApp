@@ -1,11 +1,17 @@
 <resources>
     <string name="incident_note_title">Ghi chú xử lý</string>
-    <string name="incident_note_explanation">Dev ghi kết quả kiểm tra, cách tái hiện lỗi, cách sửa hoặc thông tin bàn giao tại đây.</string>
+    <string name="incident_note_explanation">Dev ghi kết quả kiểm tra, cách tái hiện lỗi, cách sửa hoặc thông tin bàn
+        giao tại đây.
+    </string>
     <string name="incident_note_label">Nội dung ghi chú</string>
     <string name="incident_note_hint">Nhập kết quả kiểm tra và cách xử lý lỗi…</string>
     <string name="incident_note_empty">Chưa có ghi chú xử lý</string>
-    <string name="incident_note_claim_hint">Bạn có thể soạn ghi chú trước. Bấm Nhận xử lý, sau đó bấm Lưu ghi chú để lưu lên server.</string>
-    <string name="incident_note_read_only">Ghi chú đang ở chế độ chỉ xem. Dev tiếp nhận (%1$s) hoặc quản trị viên có thể chỉnh sửa.</string>
+    <string name="incident_note_claim_hint">Bạn có thể soạn ghi chú trước. Bấm Nhận xử lý, sau đó bấm Lưu ghi chú để lưu
+        lên server.
+    </string>
+    <string name="incident_note_read_only">Ghi chú đang ở chế độ chỉ xem. Dev tiếp nhận (%1$s) hoặc quản trị viên có thể
+        chỉnh sửa.
+    </string>
     <string name="incident_note_assignee">chưa có thông tin</string>
     <string name="incident_note_save">Lưu ghi chú</string>
 </resources>

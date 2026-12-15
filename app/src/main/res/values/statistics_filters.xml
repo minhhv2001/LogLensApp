@@ -15,6 +15,8 @@
     <string name="statistics_order_desc">Nhiều lỗi trước</string>
     <string name="statistics_order_asc">Ít lỗi trước</string>
     <string name="statistics_exception">LOẠI EXCEPTION</string>
-    <string name="statistics_exception_hint">Để trống để xem tất cả loại lỗi. Có thể chọn trực tiếp một loại trên biểu đồ.</string>
+    <string name="statistics_exception_hint">Để trống để xem tất cả loại lỗi. Có thể chọn trực tiếp một loại trên biểu
+        đồ.
+    </string>
     <string name="statistics_exception_placeholder">Ví dụ: java.lang.NullPointerException</string>
 </resources>

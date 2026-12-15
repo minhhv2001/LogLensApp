@@ -35,5 +35,7 @@
     <string name="incidents_now">Just now</string>
     <string name="incidents_minutes">%1$d min ago</string>
     <string name="incidents_hours">%1$d hr ago</string>
-    <string name="incidents_pending_analysis">AI analysis is not available yet · Open the incident to view its full log.</string>
+    <string name="incidents_pending_analysis">AI analysis is not available yet · Open the incident to view its full
+        log.
+    </string>
 </resources>

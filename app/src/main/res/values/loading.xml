@@ -2,6 +2,8 @@
     <item type="id" name="ui_busy_state"/>
     <string name="action_processing">Đang xử lý…</string>
     <string name="profile_email_hint">Nhập địa chỉ email</string>
-    <string name="profile_email_edit_note">Bạn có thể đổi email. Email mới cần được xác thực lại; mã OTP cũ sẽ hết hiệu lực.</string>
+    <string name="profile_email_edit_note">Bạn có thể đổi email. Email mới cần được xác thực lại; mã OTP cũ sẽ hết hiệu
+        lực.
+    </string>
     <string name="profile_email_invalid">Nhập email hợp lệ</string>
 </resources>

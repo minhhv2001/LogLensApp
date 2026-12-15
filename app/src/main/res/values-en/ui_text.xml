@@ -142,7 +142,7 @@
         <item>"Unknown code author"</item>
         <item>"Exception occurrences"</item>
         <item>"Waiting for backend data"</item>
-        <item>"  Leaderboard"</item>
+        <item>" Leaderboard"</item>
         <item>"Leaderboard"</item>
         <item>"By incident"</item>
         <item>"By occurrence"</item>
@@ -400,7 +400,7 @@
         <item>"{0} incidents"</item>
         <item>"{0} occurrences"</item>
         <item>"{0} total incidents"</item>
-        <item>"{0} resolved  ·  {1} unresolved"</item>
+        <item>"{0} resolved · {1} unresolved"</item>
         <item>"TOTAL OCCURRENCES · {0}"</item>
         <item>"Peak month: {0} · {1}"</item>
         <item>"Last occurrence: {0}"</item>

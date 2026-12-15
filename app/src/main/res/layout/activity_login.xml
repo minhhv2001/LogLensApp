@@ -1,31 +1,104 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/login_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/bg_auth_surface" android:focusable="true" android:focusableInTouchMode="true">
-    <ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:scrollbars="none" android:overScrollMode="ifContentScrolls">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_vertical" android:paddingStart="28dp" android:paddingEnd="28dp" android:paddingTop="28dp" android:paddingBottom="28dp">
-            <ImageView android:layout_width="76dp" android:layout_height="76dp" android:layout_gravity="center_horizontal" android:src="@drawable/ic_loglens" android:contentDescription="@string/app_name"/>
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:gravity="center" android:text="@string/app_name" android:textColor="@color/brand" android:textSize="18sp" android:fontFamily="sans-serif-medium" android:letterSpacing="0.04"/>
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:gravity="center" android:text="@string/auth_brand_caption" android:textColor="@color/auth_muted" android:textSize="13sp"/>
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="34dp" android:text="@string/auth_sign_in" android:textColor="@color/ink" android:textSize="32sp" android:fontFamily="sans-serif-medium"/>
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/auth_login_caption" android:textColor="@color/auth_muted" android:textSize="14sp" android:lineSpacingExtra="3dp"/>
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:text="@string/auth_username" android:textColor="@color/ink" android:textSize="13sp" android:fontFamily="sans-serif-medium"/>
-            <LinearLayout android:id="@+id/login_username_container" android:layout_width="match_parent" android:layout_height="58dp" android:layout_marginTop="9dp" android:gravity="center_vertical" android:orientation="horizontal" android:background="@drawable/bg_auth_field" android:paddingStart="16dp" android:paddingEnd="14dp">
-                <ImageView android:layout_width="21dp" android:layout_height="21dp" android:src="@drawable/ic_auth_user" android:importantForAccessibility="no"/>
-                <EditText android:id="@+id/login_username" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="12dp" android:background="@null" android:hint="@string/auth_username_hint" android:textColor="@color/ink" android:textColorHint="@color/auth_hint" android:textSize="16sp" android:singleLine="true" android:inputType="textVisiblePassword" android:imeOptions="actionNext|flagNoPersonalizedLearning" android:autofillHints="username" android:saveEnabled="false" android:padding="0dp"/>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/login_root"
+             android:layout_width="match_parent" android:layout_height="match_parent"
+             android:background="@drawable/bg_auth_surface" android:focusable="true"
+             android:focusableInTouchMode="true">
+    <ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true"
+                android:scrollbars="none" android:overScrollMode="ifContentScrolls">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:orientation="vertical" android:gravity="center_vertical" android:paddingStart="28dp"
+                      android:paddingEnd="28dp" android:paddingTop="28dp" android:paddingBottom="28dp">
+            <ImageView android:layout_width="76dp" android:layout_height="76dp"
+                       android:layout_gravity="center_horizontal" android:src="@drawable/ic_loglens"
+                       android:contentDescription="@string/app_name"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:layout_marginTop="16dp" android:gravity="center" android:text="@string/app_name"
+                      android:textColor="@color/brand" android:textSize="18sp" android:fontFamily="sans-serif-medium"
+                      android:letterSpacing="0.04"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:layout_marginTop="7dp" android:gravity="center" android:text="@string/auth_brand_caption"
+                      android:textColor="@color/auth_muted" android:textSize="13sp"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:layout_marginTop="34dp" android:text="@string/auth_sign_in" android:textColor="@color/ink"
+                      android:textSize="32sp" android:fontFamily="sans-serif-medium"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:layout_marginTop="8dp" android:text="@string/auth_login_caption"
+                      android:textColor="@color/auth_muted" android:textSize="14sp" android:lineSpacingExtra="3dp"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:layout_marginTop="28dp" android:text="@string/auth_username"
+                      android:textColor="@color/ink" android:textSize="13sp" android:fontFamily="sans-serif-medium"/>
+            <LinearLayout android:id="@+id/login_username_container" android:layout_width="match_parent"
+                          android:layout_height="58dp" android:layout_marginTop="9dp" android:gravity="center_vertical"
+                          android:orientation="horizontal" android:background="@drawable/bg_auth_field"
+                          android:paddingStart="16dp" android:paddingEnd="14dp">
+                <ImageView android:layout_width="21dp" android:layout_height="21dp" android:src="@drawable/ic_auth_user"
+                           android:importantForAccessibility="no"/>
+                <EditText android:id="@+id/login_username" android:layout_width="0dp"
+                          android:layout_height="match_parent" android:layout_weight="1"
+                          android:layout_marginStart="12dp" android:background="@null"
+                          android:hint="@string/auth_username_hint" android:textColor="@color/ink"
+                          android:textColorHint="@color/auth_hint" android:textSize="16sp" android:singleLine="true"
+                          android:inputType="textVisiblePassword"
+                          android:imeOptions="actionNext|flagNoPersonalizedLearning" android:autofillHints="username"
+                          android:saveEnabled="false" android:padding="0dp"/>
             </LinearLayout>
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="@string/auth_password" android:textColor="@color/ink" android:textSize="13sp" android:fontFamily="sans-serif-medium"/>
-            <LinearLayout android:id="@+id/login_password_container" android:layout_width="match_parent" android:layout_height="58dp" android:layout_marginTop="9dp" android:gravity="center_vertical" android:orientation="horizontal" android:background="@drawable/bg_auth_field" android:paddingStart="16dp" android:paddingEnd="4dp">
-                <ImageView android:layout_width="21dp" android:layout_height="21dp" android:src="@drawable/ic_auth_lock" android:importantForAccessibility="no"/>
-                <EditText android:id="@+id/login_password" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="12dp" android:background="@null" android:hint="@string/auth_password_hint" android:textColor="@color/ink" android:textColorHint="@color/auth_hint" android:textSize="16sp" android:fontFamily="sans-serif" android:singleLine="true" android:inputType="textPassword" android:imeOptions="actionDone|flagNoPersonalizedLearning" android:autofillHints="password" android:saveEnabled="false" android:padding="0dp"/>
-                <ImageButton android:id="@+id/login_password_toggle" android:layout_width="48dp" android:layout_height="48dp" android:padding="13dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_auth_eye" android:contentDescription="@string/auth_show_password"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:layout_marginTop="20dp" android:text="@string/auth_password"
+                      android:textColor="@color/ink" android:textSize="13sp" android:fontFamily="sans-serif-medium"/>
+            <LinearLayout android:id="@+id/login_password_container" android:layout_width="match_parent"
+                          android:layout_height="58dp" android:layout_marginTop="9dp" android:gravity="center_vertical"
+                          android:orientation="horizontal" android:background="@drawable/bg_auth_field"
+                          android:paddingStart="16dp" android:paddingEnd="4dp">
+                <ImageView android:layout_width="21dp" android:layout_height="21dp" android:src="@drawable/ic_auth_lock"
+                           android:importantForAccessibility="no"/>
+                <EditText android:id="@+id/login_password" android:layout_width="0dp"
+                          android:layout_height="match_parent" android:layout_weight="1"
+                          android:layout_marginStart="12dp" android:background="@null"
+                          android:hint="@string/auth_password_hint" android:textColor="@color/ink"
+                          android:textColorHint="@color/auth_hint" android:textSize="16sp"
+                          android:fontFamily="sans-serif" android:singleLine="true" android:inputType="textPassword"
+                          android:imeOptions="actionDone|flagNoPersonalizedLearning" android:autofillHints="password"
+                          android:saveEnabled="false" android:padding="0dp"/>
+                <ImageButton android:id="@+id/login_password_toggle" android:layout_width="48dp"
+                             android:layout_height="48dp" android:padding="13dp"
+                             android:background="?android:attr/selectableItemBackgroundBorderless"
+                             android:src="@drawable/ic_auth_eye"
+                             android:contentDescription="@string/auth_show_password"/>
             </LinearLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center_vertical" android:orientation="horizontal">
-                <CheckBox android:id="@+id/login_remember" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="48dp" android:paddingStart="0dp" android:paddingEnd="4dp" android:text="@string/auth_remember_password" android:textColor="@color/auth_muted" android:textSize="13sp" android:buttonTint="@color/brand" android:saveEnabled="false"/>
-                <TextView android:id="@+id/login_forgot" android:layout_width="wrap_content" android:layout_height="48dp" android:gravity="center" android:paddingStart="8dp" android:paddingEnd="0dp" android:text="@string/auth_forgot_password" android:textColor="@color/brand" android:textSize="14sp" android:fontFamily="sans-serif-medium" android:clickable="true" android:focusable="true" android:background="?android:attr/selectableItemBackground"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                          android:layout_marginTop="4dp" android:gravity="center_vertical"
+                          android:orientation="horizontal">
+                <CheckBox android:id="@+id/login_remember" android:layout_width="0dp"
+                          android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="48dp"
+                          android:paddingStart="0dp" android:paddingEnd="4dp"
+                          android:text="@string/auth_remember_password" android:textColor="@color/auth_muted"
+                          android:textSize="13sp" android:buttonTint="@color/brand" android:saveEnabled="false"/>
+                <TextView android:id="@+id/login_forgot" android:layout_width="wrap_content"
+                          android:layout_height="48dp" android:gravity="center" android:paddingStart="8dp"
+                          android:paddingEnd="0dp" android:text="@string/auth_forgot_password"
+                          android:textColor="@color/brand" android:textSize="14sp"
+                          android:fontFamily="sans-serif-medium" android:clickable="true" android:focusable="true"
+                          android:background="?android:attr/selectableItemBackground"/>
             </LinearLayout>
-            <TextView android:id="@+id/login_error" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="16dp" android:background="@drawable/bg_auth_error" android:padding="13dp" android:textColor="#B63E57" android:textSize="13sp" android:lineSpacingExtra="3dp" android:visibility="gone" android:accessibilityLiveRegion="polite"/>
-            <Button android:id="@+id/login_submit" android:layout_width="match_parent" android:layout_height="56dp" android:background="@drawable/bg_auth_button" android:backgroundTint="@null" android:stateListAnimator="@null" android:text="@string/auth_sign_in" android:textAllCaps="false" android:textColor="@android:color/white" android:textSize="16sp" android:fontFamily="sans-serif-medium"/>
-            <ProgressBar android:id="@+id/login_progress" style="?android:attr/progressBarStyleSmall" android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center_horizontal" android:layout_marginTop="14dp" android:indeterminateTint="@color/brand" android:visibility="gone" android:contentDescription="@string/auth_logging_in"/>
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="26dp" android:gravity="center" android:text="@string/auth_account_caption" android:textColor="@color/auth_muted" android:textSize="12sp"/>
+            <TextView android:id="@+id/login_error" android:layout_width="match_parent"
+                      android:layout_height="wrap_content" android:layout_marginBottom="16dp"
+                      android:background="@drawable/bg_auth_error" android:padding="13dp" android:textColor="#B63E57"
+                      android:textSize="13sp" android:lineSpacingExtra="3dp" android:visibility="gone"
+                      android:accessibilityLiveRegion="polite"/>
+            <Button android:id="@+id/login_submit" android:layout_width="match_parent" android:layout_height="56dp"
+                    android:background="@drawable/bg_auth_button" android:backgroundTint="@null"
+                    android:stateListAnimator="@null" android:text="@string/auth_sign_in" android:textAllCaps="false"
+                    android:textColor="@android:color/white" android:textSize="16sp"
+                    android:fontFamily="sans-serif-medium"/>
+            <ProgressBar android:id="@+id/login_progress" style="?android:attr/progressBarStyleSmall"
+                         android:layout_width="22dp" android:layout_height="22dp"
+                         android:layout_gravity="center_horizontal" android:layout_marginTop="14dp"
+                         android:indeterminateTint="@color/brand" android:visibility="gone"
+                         android:contentDescription="@string/auth_logging_in"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:layout_marginTop="26dp" android:gravity="center"
+                      android:text="@string/auth_account_caption" android:textColor="@color/auth_muted"
+                      android:textSize="12sp"/>
         </LinearLayout>
     </ScrollView>
 </FrameLayout>

@@ -15,6 +15,8 @@
     <string name="statistics_order_desc">Most errors first</string>
     <string name="statistics_order_asc">Fewest errors first</string>
     <string name="statistics_exception">EXCEPTION TYPE</string>
-    <string name="statistics_exception_hint">Leave empty to include all error types. You can also select a type directly on the chart.</string>
+    <string name="statistics_exception_hint">Leave empty to include all error types. You can also select a type directly
+        on the chart.
+    </string>
     <string name="statistics_exception_placeholder">Example: java.lang.NullPointerException</string>
 </resources>

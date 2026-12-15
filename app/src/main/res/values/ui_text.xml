@@ -142,7 +142,7 @@
         <item>"Chưa xác định tác giả"</item>
         <item>"Lượt exception"</item>
         <item>"Đang chờ số liệu từ backend"</item>
-        <item>"  Bảng xếp hạng"</item>
+        <item>" Bảng xếp hạng"</item>
         <item>"Bảng xếp hạng"</item>
         <item>"Theo sự cố"</item>
         <item>"Theo lượt lỗi"</item>
@@ -248,7 +248,8 @@
         <item>"Đang tải chi tiết lỗi…"</item>
         <item>"API chưa trả đầy đủ chi tiết đúng lỗi đã chọn"</item>
         <item>"Lỗi này không còn tồn tại hoặc bạn không có quyền xem. Thông báo vẫn chưa được đánh dấu đã xem."</item>
-        <item>"Chưa tải được chi tiết lỗi. Kiểm tra kết nối rồi thử lại; thông báo vẫn chưa được đánh dấu đã xem."</item>
+        <item>"Chưa tải được chi tiết lỗi. Kiểm tra kết nối rồi thử lại; thông báo vẫn chưa được đánh dấu đã xem."
+        </item>
         <item>"Chưa mở được chi tiết lỗi"</item>
         <item>"Chưa lưu được xác nhận đã xem trên thiết bị; mở lại thông báo để thử lại."</item>
         <item>"Đã mở lỗi. Trạng thái đã xem sẽ tự gửi lại khi đồng bộ."</item>
@@ -400,7 +401,7 @@
         <item>"{0} lỗi"</item>
         <item>"{0} lượt lỗi"</item>
         <item>"{0} tổng lỗi"</item>
-        <item>"{0} đã xử lý  ·  {1} cần xử lý"</item>
+        <item>"{0} đã xử lý · {1} cần xử lý"</item>
         <item>"TỔNG LƯỢT LỖI · {0}"</item>
         <item>"Tháng nhiều lỗi nhất: {0} · {1}"</item>
         <item>"Phát sinh gần nhất: {0}"</item>
@@ -566,7 +567,7 @@
         <item>"Chưa xác định tác giả"</item>
         <item>"Lượt exception"</item>
         <item>"Đang chờ số liệu từ backend"</item>
-        <item>"  Bảng xếp hạng"</item>
+        <item>" Bảng xếp hạng"</item>
         <item>"Bảng xếp hạng"</item>
         <item>"Theo sự cố"</item>
         <item>"Theo lượt lỗi"</item>
@@ -672,7 +673,8 @@
         <item>"Đang tải chi tiết lỗi…"</item>
         <item>"API chưa trả đầy đủ chi tiết đúng lỗi đã chọn"</item>
         <item>"Lỗi này không còn tồn tại hoặc bạn không có quyền xem. Thông báo vẫn chưa được đánh dấu đã xem."</item>
-        <item>"Chưa tải được chi tiết lỗi. Kiểm tra kết nối rồi thử lại; thông báo vẫn chưa được đánh dấu đã xem."</item>
+        <item>"Chưa tải được chi tiết lỗi. Kiểm tra kết nối rồi thử lại; thông báo vẫn chưa được đánh dấu đã xem."
+        </item>
         <item>"Chưa mở được chi tiết lỗi"</item>
         <item>"Chưa lưu được xác nhận đã xem trên thiết bị; mở lại thông báo để thử lại."</item>
         <item>"Đã mở lỗi. Trạng thái đã xem sẽ tự gửi lại khi đồng bộ."</item>
@@ -824,7 +826,7 @@
         <item>"{0} lỗi"</item>
         <item>"{0} lượt lỗi"</item>
         <item>"{0} tổng lỗi"</item>
-        <item>"{0} đã xử lý  ·  {1} cần xử lý"</item>
+        <item>"{0} đã xử lý · {1} cần xử lý"</item>
         <item>"TỔNG LƯỢT LỖI · {0}"</item>
         <item>"Tháng nhiều lỗi nhất: {0} · {1}"</item>
         <item>"Phát sinh gần nhất: {0}"</item>

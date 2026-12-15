@@ -15,7 +15,8 @@
     <string name="settings_font">Cỡ chữ</string>
     <string name="settings_preview">XEM TRƯỚC</string>
     <string name="settings_preview_title">Theo dõi sự cố dễ dàng hơn</string>
-    <string name="settings_preview_body">Nhận thông báo, xem chẩn đoán và cập nhật tiến độ xử lý cùng đội ngũ Dev.</string>
+    <string name="settings_preview_body">Nhận thông báo, xem chẩn đoán và cập nhật tiến độ xử lý cùng đội ngũ Dev.
+    </string>
     <string name="settings_connection_section">KẾT NỐI</string>
     <string name="settings_connection">Kết nối máy chủ</string>
     <string name="settings_connection_hint">Địa chỉ backend và đồng bộ dữ liệu</string>

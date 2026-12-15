@@ -23,9 +23,9 @@ if (googleServicesFile.isFile()) {
             }
             if (!client) throw new GradleException('google-services.json must contain the Android package vn.loglens.app')
             def values = [applicationId: client.client_info?.mobilesdk_app_id,
-                          apiKey: client.api_key?.find { it.current_key }?.current_key,
-                          senderId: config.project_info?.project_number?.toString(),
-                          projectId: config.project_info?.project_id]
+                          apiKey       : client.api_key?.find { it.current_key }?.current_key,
+                          senderId     : config.project_info?.project_number?.toString(),
+                          projectId    : config.project_info?.project_id]
             if (values.any { key, value -> !value?.toString()?.trim() })
                 throw new GradleException('google-services.json is missing required Firebase Android fields')
             def outputDir = generatedFirebaseAssets.get().asFile
@@ -46,8 +46,8 @@ android {
         versionCode 12
         versionName '2.7.0'
         testInstrumentationRunner project.hasProperty('dashboardTest') ? 'vn.loglens.app.DashboardTestRunner'
-                : project.hasProperty('apiContractTest') ? 'vn.loglens.app.ApiContractTestRunner'
-                : project.hasProperty('serverFlowTest') ? 'vn.loglens.app.ServerFlowTestRunner' : 'vn.loglens.app.FlowTestRunner'
+            : project.hasProperty('apiContractTest') ? 'vn.loglens.app.ApiContractTestRunner'
+            : project.hasProperty('serverFlowTest') ? 'vn.loglens.app.ServerFlowTestRunner' : 'vn.loglens.app.FlowTestRunner'
     }
 
     buildTypes {

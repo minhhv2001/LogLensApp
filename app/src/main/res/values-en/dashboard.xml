@@ -21,7 +21,9 @@
     <string name="dashboard_environment">ENVIRONMENT</string>
     <string name="dashboard_period">TIME PERIOD</string>
     <string name="dashboard_filter_hint">Choose your scope. Data reloads only when you tap Apply.</string>
-    <string name="dashboard_date_hint">Custom dates use the phone time zone, include the end date and span up to 366 days.</string>
+    <string name="dashboard_date_hint">Custom dates use the phone time zone, include the end date and span up to 366
+        days.
+    </string>
     <string name="dashboard_reset">Reset</string>
     <string name="dashboard_date_from">From date</string>
     <string name="dashboard_date_to">To date</string>
@@ -50,7 +52,8 @@
     <string name="dashboard_priority_empty">No open Critical/High incidents match these filters.</string>
     <string name="dashboard_priority_open">View incident details</string>
     <string name="dashboard_priority_unassigned">Unassigned</string>
-    <string name="dashboard_priority_sort">Sorted by severity, Production priority, then most recent occurrence.</string>
+    <string name="dashboard_priority_sort">Sorted by severity, Production priority, then most recent occurrence.
+    </string>
     <string name="dashboard_count_incidents">%1$s incidents</string>
     <string name="dashboard_loading_metrics">Loading metrics…</string>
     <string name="dashboard_level_critical">Critical</string>

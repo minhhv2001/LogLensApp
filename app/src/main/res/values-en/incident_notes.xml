@@ -1,11 +1,17 @@
 <resources>
     <string name="incident_note_title">Resolution notes</string>
-    <string name="incident_note_explanation">Record investigation findings, reproduction steps, the fix or handover details here.</string>
+    <string name="incident_note_explanation">Record investigation findings, reproduction steps, the fix or handover
+        details here.
+    </string>
     <string name="incident_note_label">Note content</string>
     <string name="incident_note_hint">Enter investigation findings and resolution details…</string>
     <string name="incident_note_empty">No resolution notes yet</string>
-    <string name="incident_note_claim_hint">You can draft a note now. Tap Take ownership, then Save note to save it to the server.</string>
-    <string name="incident_note_read_only">This note is read-only. The assigned developer (%1$s) or an administrator can edit it.</string>
+    <string name="incident_note_claim_hint">You can draft a note now. Tap Take ownership, then Save note to save it to
+        the server.
+    </string>
+    <string name="incident_note_read_only">This note is read-only. The assigned developer (%1$s) or an administrator can
+        edit it.
+    </string>
     <string name="incident_note_assignee">unavailable</string>
     <string name="incident_note_save">Save note</string>
 </resources>

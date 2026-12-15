@@ -21,7 +21,9 @@
     <string name="dashboard_environment">MÔI TRƯỜNG</string>
     <string name="dashboard_period">THỜI GIAN</string>
     <string name="dashboard_filter_hint">Chọn phạm vi cần xem. Dữ liệu chỉ tải lại khi bạn bấm Áp dụng.</string>
-    <string name="dashboard_date_hint">Khoảng ngày tính theo giờ trên điện thoại, gồm cả ngày kết thúc; tối đa 366 ngày.</string>
+    <string name="dashboard_date_hint">Khoảng ngày tính theo giờ trên điện thoại, gồm cả ngày kết thúc; tối đa 366
+        ngày.
+    </string>
     <string name="dashboard_reset">Đặt lại</string>
     <string name="dashboard_date_from">Từ ngày</string>
     <string name="dashboard_date_to">Đến ngày</string>
@@ -42,7 +44,8 @@
     <string name="dashboard_projects_hint">Chạm cột để xem sự cố của dự án.</string>
     <string name="dashboard_column_swipe">Vuốt ngang để xem thêm · Chạm để xem số liệu</string>
     <string name="dashboard_priority_title">Ưu tiên xử lý</string>
-    <string name="dashboard_priority_rule">Bug Nghiêm trọng/Cao chưa hoàn thành trong bộ lọc · Hiển thị tối đa 5 bug</string>
+    <string name="dashboard_priority_rule">Bug Nghiêm trọng/Cao chưa hoàn thành trong bộ lọc · Hiển thị tối đa 5 bug
+    </string>
     <string name="dashboard_priority_count">%1$s bug cần ưu tiên</string>
     <string name="dashboard_priority_all">Tất cả sự cố</string>
     <string name="dashboard_priority_loading">Đang tải danh sách ưu tiên…</string>
