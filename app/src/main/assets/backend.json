@@ -1,6 +1,6 @@
 {
   "contractVersion": "1.0",
-  "baseUrl": "http://localhost:1702/loglens/api/v1",
+  "baseUrl": "http://192.168.100.200:1702/loglens/api/v1",
   "connectTimeoutMs": 6000,
   "readTimeoutMs": 12000,
   "pollSeconds": 5,

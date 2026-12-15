@@ -6,12 +6,33 @@ import android.content.SharedPreferences;
 import java.net.URI;
 
 public final class ServerConfig {
+    private static final String API_PATH = "/loglens/api/v1";
+
     public static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("loglens_server_v1", Context.MODE_PRIVATE);
     }
 
     public static boolean configured(Context c) {
         return prefs(c).getBoolean("configured", ApiSettings.load(c).autoConnect);
+    }
+
+    /** Switch saved local endpoints to Ubuntu TEST once when upgrading this build. */
+    public static synchronized void migrateUbuntuTest(Context c) {
+        if (prefs(c).getBoolean("ubuntuTest1702v273", false)) {
+            return;
+        }
+        String current = url(c);
+        URI server = URI.create(current);
+        String host = server.getHost();
+        boolean local = "localhost".equals(host) || "127.0.0.1".equals(host) || "10.0.2.2".equals(host);
+        boolean oldTest = "192.168.100.200".equals(host) && server.getPort() == 1703;
+        String target = ApiSettings.load(c).baseUrl;
+        if ((local || oldTest) && !target.equals(current)) {
+            c.stopService(new android.content.Intent(c, ServerSyncService.class));
+            save(c, target, "");
+            prefs(c).edit().putBoolean("running", false).apply();
+        }
+        prefs(c).edit().putBoolean("ubuntuTest1702v273", true).apply();
     }
 
     public static String url(Context c) {
@@ -26,7 +47,12 @@ public final class ServerConfig {
         if (value.endsWith("/loglens/api")) {
             value += "/v1";
         }
-        return resolveLocalhost(value);
+        return resolveLocalhost(validateUrl(value));
+    }
+
+    public static String address(Context c) {
+        String value = url(c);
+        return value.endsWith(API_PATH) ? value.substring(0, value.length() - API_PATH.length()) : value;
     }
 
     /**
@@ -133,7 +159,9 @@ public final class ServerConfig {
                 uri.getHost().equals("localhost") || uri.getHost().equals("192.168.100.200")))) {
             throw new IllegalArgumentException("Dùng HTTPS; HTTP chỉ dành cho localhost và máy TEST 192.168.100.200");
         }
-        return value.trim().replaceAll("/+$", "");
+        String normalized = value.trim().replaceAll("/+$", "");
+        return uri.getPath() == null || uri.getPath().isEmpty() || "/".equals(uri.getPath())
+                ? normalized + API_PATH : normalized;
     }
 
     public static boolean hasSession(Context c) {

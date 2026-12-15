@@ -152,13 +152,14 @@ public final class SettingsActivity extends PreferenceActivity {
         pad(form, 20);
         form.addView(muted(this, getString(R.string.settings_connection_help)));
         gap(form, 14);
-        form.addView(label(this, "SERVER URL"));
+        form.addView(label(this, getString(R.string.settings_server_address)));
         gap(form, 6);
-        EditText url = input(this, "https://server/loglens/api/v1", ServerConfig.url(this), false);
+        EditText url = input(this, "http://192.168.100.200:1702", ServerConfig.address(this), false);
         url.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
         form.addView(url);
         gap(form, 8);
-        form.addView(button(this, "Dùng server localhost", false, () -> url.setText(R.string.local_backend_url)));
+        form.addView(button(this, getString(R.string.settings_use_local), false,
+                () -> url.setText(R.string.local_backend_url)));
         gap(form, 18);
         form.addView(label(this, "CHU KỲ ĐỒNG BỘ (GIÂY)"));
         gap(form, 6);

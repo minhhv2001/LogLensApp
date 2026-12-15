@@ -33,8 +33,10 @@
     </string-array>
     <string name="settings_connection_location">Configure your server under Profile → Settings → Server connection.
     </string>
-    <string name="settings_connection_help">Enter the full backend URL, for example https://server/loglens/api/v1.
+    <string name="settings_connection_help">Enter the server address and port, for example http://192.168.100.200:1702. Tap Use local to switch to localhost.
     </string>
+    <string name="settings_server_address">Server address</string>
+    <string name="settings_use_local">Use local</string>
     <string name="settings_connection_relogin">After changing servers, sign in to the new server.</string>
     <string name="settings_connection_saved">Server connection saved</string>
     <string name="settings_connection_failed">Could not save the server connection. Please try again.</string>

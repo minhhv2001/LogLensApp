@@ -31,7 +31,9 @@
         <item>Rất lớn · 130%</item>
     </string-array>
     <string name="settings_connection_location">Cấu hình máy chủ tại Cá nhân → Cài đặt → Kết nối máy chủ.</string>
-    <string name="settings_connection_help">Nhập đầy đủ URL backend, ví dụ https://server/loglens/api/v1.</string>
+    <string name="settings_connection_help">Nhập địa chỉ server và cổng, ví dụ http://192.168.100.200:1702. Bấm Dùng local để chuyển về máy local.</string>
+    <string name="settings_server_address">Địa chỉ server</string>
+    <string name="settings_use_local">Dùng local</string>
     <string name="settings_connection_relogin">Sau khi đổi máy chủ, bạn cần đăng nhập vào máy chủ mới.</string>
     <string name="settings_connection_saved">Đã lưu kết nối máy chủ</string>
     <string name="settings_connection_failed">Chưa lưu được kết nối máy chủ. Vui lòng thử lại.</string>
