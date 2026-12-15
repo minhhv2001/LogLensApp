@@ -130,8 +130,8 @@ public final class ServerConfig {
         }
         if (!"https".equals(uri.getScheme()) && !("http".equals(uri.getScheme())
                 && (uri.getHost().equals("10.0.2.2") || uri.getHost().equals("127.0.0.1") ||
-                uri.getHost().equals("localhost")))) {
-            throw new IllegalArgumentException("Dùng HTTPS; HTTP chỉ dành cho localhost");
+                uri.getHost().equals("localhost") || uri.getHost().equals("192.168.100.200")))) {
+            throw new IllegalArgumentException("Dùng HTTPS; HTTP chỉ dành cho localhost và máy TEST 192.168.100.200");
         }
         return value.trim().replaceAll("/+$", "");
     }

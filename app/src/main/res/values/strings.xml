@@ -2,7 +2,7 @@
     <string name="app_name">LogLens</string>
     <string name="use_server_inbox">Dùng API hộp thư thông báo</string>
     <string name="use_server_projects">Dùng API danh mục dự án</string>
-    <string name="local_backend_url" translatable="false">http://localhost:1703/loglens/api/v1</string>
+    <string name="local_backend_url" translatable="false">http://localhost:1702/loglens/api/v1</string>
     <string name="auth_brand_caption">Giám sát exception tập trung</string>
     <string name="auth_sign_in">Đăng nhập</string>
     <string name="auth_login_caption">Chào mừng trở lại. Đăng nhập để tiếp tục.</string>

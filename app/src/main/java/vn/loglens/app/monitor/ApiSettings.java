@@ -12,7 +12,8 @@ import org.json.*;
  * One mapping between the mobile app and the agreed backend contract. No production secrets.
  */
 public final class ApiSettings {
-    public String baseUrl = ServerConfig.resolveLocalhost("http://localhost:1703/loglens/api/v1");
+    public static final String DEFAULT_BASE_URL = "http://localhost:1702/loglens/api/v1";
+    public String baseUrl = ServerConfig.resolveLocalhost(DEFAULT_BASE_URL);
     public boolean autoConnect = true;
     public int connectTimeoutMs = 6000;
     public int readTimeoutMs = 12000;
