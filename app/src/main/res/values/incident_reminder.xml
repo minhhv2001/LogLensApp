@@ -1,0 +1,14 @@
+<resources>
+    <string name="reminder_unclaimed_title">Nhắc nhận xử lý · %1$s</string>
+    <string name="reminder_processing_title">Nhắc xử lý · %1$s</string>
+    <string name="reminder_badge">Nhắc xử lý quá hạn</string>
+    <string name="reminder_latest">Đợt nhắc xử lý gần nhất</string>
+    <string name="reminder_hours">%1$d giờ</string>
+    <string name="reminder_minutes">%1$d phút</string>
+    <string name="reminder_hours_minutes">%1$d giờ %2$d phút</string>
+    <string name="reminder_unclaimed_body">Lỗi nghiêm trọng chưa ai tiếp nhận sau %1$s</string>
+    <string name="reminder_processing_body">Đang xử lý %1$s · %2$s</string>
+    <string name="reminder_unknown_owner">Chưa xác định Dev tiếp nhận</string>
+    <string name="reminder_owner">Dev tiếp nhận: %1$s</string>
+    <string name="reminder_inactive_badge">Nhắc trước đó</string>
+</resources>

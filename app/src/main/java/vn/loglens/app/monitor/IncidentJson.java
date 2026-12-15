@@ -8,14 +8,15 @@ public final class IncidentJson {
     JSONObject diagnosis = new JSONObject().put("summary", i.analysis.summary).put("cause", i.analysis.cause)
         .put("steps", new JSONArray(i.analysis.steps)).put("severity", i.analysis.severity)
         .put("provider",i.analysisProvider).put("model",i.analysisModel).put("analyzedAt",i.analyzedAt).put("durationMs",i.analysisDurationMs);
+    diagnosis.put("exception",i.analysis.exception).put("message",i.analysis.message).put("recognized",i.analysis.recognized).put("evidence",i.analysis.evidence).put("fingerprint",i.analysis.fingerprint);
     JSONArray activity = new JSONArray();
     for (Incident.ActivityEntry e : i.activity) activity.put(new JSONObject().put("id", e.id).put("type", e.type)
         .put("actor", e.actor).put("text", e.text).put("at", e.at));
-    return new JSONObject().put("id", i.id).put("service", i.service).put("environment", i.environment)
+    return new JSONObject().put("analysisSnapshotVersion",1).put("id", i.id).put("service", i.service).put("environment", i.environment)
         .put("project", i.project).put("codeAuthor", i.codeAuthor).put("codeAuthorSource", i.codeAuthorSource)
         .put("sourceHost", i.sourceHost).put("release", i.release).put("lastOccurredAt", i.lastOccurredAt)
         .put("lastReceivedAt", i.lastReceivedAt).put("lastEventAt", i.lastEventAt).put("analysisDurationMs", i.analysisDurationMs).put("analysisStatus",i.analysisStatus)
-        .put("assignedDeveloperId",i.assignedDeveloperId).put("resolutionNote",i.resolutionNote).put("resolvedAt",i.resolvedAt).put("owner", i.owner).put("status", i.status).put("source", i.source).put("previewOnly", i.previewOnly)
+        .put("assignedDeveloperId",i.assignedDeveloperId).put("resolutionNote",i.resolutionNote).put("resolvedAt",i.resolvedAt).put("read",i.read).put("readKnown",i.readKnown).put("readAt",i.readAt).put("readScope",i.readScope).put("statusChangedAt",i.statusChangedAt).put("lastReminderAt",i.lastReminderAt).put("readThroughId",i.readThroughId).put("latestSpikeAt",i.latestSpikeAt).put("latestSpikeCount",i.latestSpikeCount).put("spikeWindowSeconds",i.spikeWindowSeconds).put("previousIncidentId",i.previousIncidentId).put("isRecurring",!i.previousIncidentId.isEmpty()).put("owner", i.owner).put("status", i.status).put("source", i.source).put("previewOnly", i.previewOnly)
         .put("firstSeen", i.firstSeen).put("lastSeen", i.lastSeen).put("updatedAt", i.updatedAt)
         .put("sampleOccurredAt",i.sampleOccurredAt).put("occurrences", i.occurrences).put("log", i.analysis.log).put("analysis", diagnosis)
         .put("simulated", i.simulated).put("occurrenceTimes", new JSONArray(i.occurrenceTimes)).put("activity", activity)
@@ -36,6 +37,11 @@ public final class IncidentJson {
     i.lastSeen = row.getLong("lastSeen"); i.updatedAt = row.optLong("updatedAt", i.lastSeen); i.occurrences = row.getLong("occurrences"); i.sampleOccurredAt=row.optLong("sampleOccurredAt",0);
     if(i.occurrences<1)throw new JSONException("Invalid occurrence count");
     i.assignedDeveloperId=row.isNull("assignedDeveloperId")?"":row.optString("assignedDeveloperId","");
+    i.read=row.optBoolean("read",false);i.readKnown=row.optBoolean("readKnown",row.has("read"));i.readAt=row.optLong("readAt",0);i.readScope=row.optString("readScope","");
+    i.statusChangedAt=row.optLong("statusChangedAt",0);i.lastReminderAt=row.optLong("lastReminderAt",0);
+    i.readThroughId=row.isNull("readThroughId")?"":row.optString("readThroughId","");i.latestSpikeAt=row.optLong("latestSpikeAt",0);i.latestSpikeCount=row.optLong("latestSpikeCount",0);i.spikeWindowSeconds=row.optInt("spikeWindowSeconds",0);
+    i.previousIncidentId=row.isNull("previousIncidentId")?"":row.optString("previousIncidentId","");
+    if(!i.previousIncidentId.isEmpty()&&(!i.previousIncidentId.matches("[1-9][0-9]{0,18}")||i.previousIncidentId.equals(i.id)))throw new JSONException("Invalid previous incident link");
     i.resolutionNote=row.optString("resolutionNote","");i.resolvedAt=row.optLong("resolvedAt",0);
     i.project = ProjectCatalog.normalize(row.optString("project", "")); i.codeAuthor = row.optString("codeAuthor", "");
     i.codeAuthorSource = row.optString("codeAuthorSource", ""); i.sourceHost = row.optString("sourceHost", ""); i.release = row.optString("release", "");
@@ -45,7 +51,11 @@ public final class IncidentJson {
     JSONObject diagnosis = row.optJSONObject("analysis");
     if (!row.has("log") && diagnosis == null) throw new JSONException("Missing log evidence");
     String log = row.has("log") ? row.getString("log") : diagnosis.getString("log");
-    i.analysis = LogAnalyzer.analyze(log);
+    boolean snapshot=row.optInt("analysisSnapshotVersion",0)==1&&diagnosis!=null&&diagnosis.has("exception")&&diagnosis.has("recognized")&&row.optJSONObject("codeLocation")!=null;
+    if(snapshot){
+      // The local snapshot already contains the redacted log and parsed analysis. Do not rescan every saved log.
+      i.analysis=new LogAnalyzer.Analysis();i.analysis.log=log;i.analysis.exception=diagnosis.getString("exception");i.analysis.message=diagnosis.optString("message","");i.analysis.recognized=diagnosis.getBoolean("recognized");i.analysis.evidence=diagnosis.optString("evidence","");i.analysis.fingerprint=diagnosis.optString("fingerprint","");
+    }else i.analysis = LogAnalyzer.analyze(log);
     // Code location is always extracted from evidence, never copied from model-generated fields.
     if (diagnosis != null) {
       i.analysisProvider = diagnosis.isNull("provider") ? "" : diagnosis.optString("provider", "");
@@ -67,7 +77,7 @@ public final class IncidentJson {
       i.analysis.className = location.optString("className", ""); i.analysis.method = location.optString("method", "");
       i.analysis.file = location.optString("file", ""); long line = location.optLong("line", -1);
       i.analysis.line = line > 0 && line <= Integer.MAX_VALUE ? (int)line : -1;
-      i.analysis.evidence = "Vị trí lấy từ stack trace tại server; cần đối chiếu source đúng phiên bản.";
+      if(!snapshot)i.analysis.evidence = "Vị trí lấy từ stack trace tại server; cần đối chiếu source đúng phiên bản.";
     }
     i.remoteId = row.optString("remoteId", ""); i.remoteBaseUrl = row.optString("remoteBaseUrl", "");
     i.diagnosisEngine = row.optString("diagnosisEngine", "Quy tắc offline"); i.diagnosisNote = row.optString("diagnosisNote", "");

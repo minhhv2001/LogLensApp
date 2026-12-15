@@ -7,6 +7,12 @@ public final class Incident {
   public String id, service, environment, owner, status, source;
   public String assignedDeveloperId="",resolutionNote="";
   public long resolvedAt;
+  public boolean read,readKnown;
+  public long readAt;
+  public String readScope="";
+  public String previousIncidentId="",readThroughId="";
+  public long latestSpikeAt,latestSpikeCount,statusChangedAt,lastReminderAt;
+  public int spikeWindowSeconds;
   public String project = "", codeAuthor = "", codeAuthorSource = "", sourceHost = "", release = "";
   public long lastOccurredAt, lastReceivedAt, lastEventAt, analysisDurationMs, analyzedAt;
   public String analysisProvider = "", analysisModel = "", analysisStatus = "";

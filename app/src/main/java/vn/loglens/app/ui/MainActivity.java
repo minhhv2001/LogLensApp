@@ -58,6 +58,8 @@ import vn.loglens.app.monitor.IncidentAnalytics;
 import vn.loglens.app.monitor.ProjectCatalog;
 import vn.loglens.app.monitor.ServerSync;
 import vn.loglens.app.monitor.PushSupport;
+import vn.loglens.app.monitor.SpikeNotifications;
+import vn.loglens.app.monitor.ReminderNotifications;
 import static vn.loglens.app.ui.MonitorUi.*;
 
 /** Native Android client for LogLens. */
@@ -75,10 +77,13 @@ public final class MainActivity extends PreferenceActivity {
   private NotificationListPanel notificationList;
   private AccountDialogs accounts;
   private ProfilePanel profilePanel;
+  private NoteImagesPanel noteImagesPanel;
   private ProfileDrawer drawerMenu;
   private AccountAvatarView accountAvatar;
   private String pendingNotificationId, pendingNotificationBase;
-  private int detailRequestVersion;
+  private volatile int detailRequestVersion;
+  private String loadingDetailId;
+  private final java.util.ArrayDeque<String> detailTrail=new java.util.ArrayDeque<>();
   private LinearLayout header, content, nav;
   private ScrollView scroll;
   private int tab;
@@ -107,7 +112,7 @@ public final class MainActivity extends PreferenceActivity {
       if (isDestroyed() || store == null) return;
       if ("authRevision".equals(key)) {
         String scope=ServerConfig.notificationScope(MainActivity.this);
-        if(!scope.equals(displayedAccountScope)){noteDraftFor=null;noteDraft="";detailId=null;displayedAccountScope=scope;}
+        if(!scope.equals(displayedAccountScope)){noteDraftFor=null;noteDraft="";detailId=null;loadingDetailId=null;detailTrail.clear();detailRequestVersion++;displayedAccountScope=scope;}
         if (!ServerConfig.hasSession(MainActivity.this)) { detailRequestVersion++; detailId = null; }
         dashboard.invalidate(); statistics.invalidate(); if(developerTop!=null)developerTop.invalidate(); incidentList.invalidate(); notificationList.invalidate(); if(profilePanel!=null)profilePanel.invalidate();
         render(); if(ServerConfig.hasSession(MainActivity.this))refreshInboxQuietly(); return;
@@ -135,6 +140,7 @@ public final class MainActivity extends PreferenceActivity {
       tab = state.getInt("tab"); environment = state.getString("environment", "Tất cả");
       severity = state.getString("severity", "Tất cả"); status = state.getString("status", "Tất cả");
       query = state.getString("query", ""); detailId = state.getString("detailId");
+      ArrayList<String> trail=state.getStringArrayList("detailTrail");if(trail!=null)for(String parent:trail)if(parent.matches("[1-9][0-9]{0,18}")&&detailTrail.size()<50)detailTrail.addLast(parent);
       listExceptionType = state.getString("listExceptionType", "");
       pendingNotificationId = state.getString("pendingNotificationId"); pendingNotificationBase = state.getString("pendingNotificationBase");
       sourceFilter = state.getString("sourceFilter", "Tất cả"); serviceFilter = state.getString("serviceFilter", "Tất cả");
@@ -170,7 +176,7 @@ public final class MainActivity extends PreferenceActivity {
     statistics.restore(state);
     developerTop=new DeveloperTopPanel(this);developerTop.restore(state);
     incidentList = new IncidentListPanel(this, this::resetListFilters, this::incidentCard);
-    notificationList = new NotificationListPanel(this, this::buildNav, id -> { hideKeyboard(); openRemoteIncident(id, true); });
+    notificationList = new NotificationListPanel(this, () -> { incidentList.invalidate(); buildNav(); }, id -> { hideKeyboard(); openRemoteIncident(id, true); });
     accounts = new AccountDialogs(this, () -> {
       if (isDestroyed()) return;
       render();
@@ -183,6 +189,7 @@ public final class MainActivity extends PreferenceActivity {
     profilePanel=new ProfilePanel(this,()->{if(activityVisible&&tab==5&&detailId==null&&content!=null)renderBody();},new ProfilePanel.Actions(){
       public void password(){accounts.changePassword();}public void verifyEmail(){accounts.verifyEmail();}public void logout(){accounts.logout();}public void settings(){appSettings();}
     });
+    noteImagesPanel=new NoteImagesPanel(this);
     setContentView(R.layout.activity_main);
     drawerMenu=new ProfileDrawer(this,findViewById(R.id.drawer_host),new ProfileDrawer.Actions(){
       public int selectedTab(){return tab;}public void tab(int next){switchTab(next);}public void password(){accounts.changePassword();}public void settings(){appSettings();}public void logout(){accounts.logout();}
@@ -211,7 +218,7 @@ public final class MainActivity extends PreferenceActivity {
     super.onStart(); if(authenticationRedirecting||store==null)return; activityVisible = true; ServerConfig.prefs(this).registerOnSharedPreferenceChangeListener(syncListener);
     inboxHandler.removeCallbacks(inboxTick);inboxHandler.post(inboxTick);
   }
-  @Override protected void onDestroy() { inboxHandler.removeCallbacks(inboxTick); detailRequestVersion++; if (statistics != null) statistics.close(); if(developerTop!=null)developerTop.close(); if (dashboard != null) dashboard.close(); if (incidentList != null) incidentList.close(); if (notificationList != null) notificationList.close(); if(profilePanel!=null)profilePanel.close(); super.onDestroy(); }
+  @Override protected void onDestroy() { inboxHandler.removeCallbacks(inboxTick); detailRequestVersion++; if (statistics != null) statistics.close(); if(developerTop!=null)developerTop.close(); if (dashboard != null) dashboard.close(); if (incidentList != null) incidentList.close(); if (notificationList != null) notificationList.close(); if(profilePanel!=null)profilePanel.close(); if(noteImagesPanel!=null)noteImagesPanel.close(); super.onDestroy(); }
   @Override protected void onStop() { activityVisible = false; inboxHandler.removeCallbacks(inboxTick); if (statistics != null) statistics.pause(); if(developerTop!=null)developerTop.pause(); if (notificationList != null) notificationList.pause(); if (incidentList != null) incidentList.pause(); if (dashboard != null) dashboard.pause(); if(profilePanel!=null)profilePanel.pause(); ServerConfig.prefs(this).unregisterOnSharedPreferenceChangeListener(syncListener); super.onStop(); }
   @Override protected void onResume() {
     super.onResume(); if(refreshAppearance())return; if(authenticationRedirecting||store==null)return; if(!ServerConfig.hasSession(this)){showLogin();return;} if (dashboard != null) dashboard.resume(); if (content != null) { store = new MonitorStore(this); render(); }
@@ -225,7 +232,9 @@ public final class MainActivity extends PreferenceActivity {
     openRemoteIncident(id);
   }
   private void openRemoteIncident(String id) { openRemoteIncident(id, true); }
-  private void openRemoteIncident(String id, boolean notification) {
+  private void openRemoteIncident(String id, boolean notification) {openRemoteIncident(id,notification,0);}
+  private void openRemoteIncident(String id, boolean notification,int navigation) {
+    if(id!=null&&id.equals(loadingDetailId))return;
     hideKeyboard(); final int requestVersion = ++detailRequestVersion;
     final int returnTab=notification?3:(tab==0||tab==3||tab==4||tab==6?tab:1);
     if (id == null || !id.matches("[A-Za-z0-9_.:-]{1,200}")) { toast("Thông báo thiếu mã lỗi hợp lệ"); return; }
@@ -233,36 +242,51 @@ public final class MainActivity extends PreferenceActivity {
     if (notification && !ServerConfig.hasSession(this)) {
       pendingNotificationId = id; pendingNotificationBase = ServerConfig.url(this); showLogin(); return;
     }
-    final ServerClient api = new ServerClient(this); toast("Đang tải chi tiết lỗi…");
+    final String parentIncident=navigation==1?detailId:null;
+    if(navigation==0)detailTrail.clear();
+    final ServerClient api = new ServerClient(this);
+    loadingDetailId=id;tab=returnTab;render();scroll.scrollTo(0,0);
     // Always load the exact server incident, even if another server/local row has the same cached ID.
     new Thread(() -> {
       try {
         Incident incident = api.get(id);
         if (!id.equals(incident.id) || incident.previewOnly) throw new java.io.IOException("API chưa trả đầy đủ chi tiết đúng lỗi đã chọn");
+        if(isDestroyed()||requestVersion!=detailRequestVersion||!api.isCurrent(this))return;
+        // Decode and persist the cache off the main thread; it may contain multiple large log CLOBs.
+        MonitorStore loadedStore=new MonitorStore(this);
+        if(isDestroyed()||requestVersion!=detailRequestVersion||!api.isCurrent(this))return;
+        loadedStore.upsertRemote(incident,false);
         runOnUiThread(() -> {
           if (isDestroyed() || requestVersion != detailRequestVersion || !api.isCurrent(this)) return;
-          store = new MonitorStore(this); store.upsertRemote(incident, false);
+          loadingDetailId=null;store=loadedStore;
+          if(navigation==1&&parentIncident!=null&&!parentIncident.equals(id)){if(detailTrail.size()>=50)detailTrail.removeFirst();detailTrail.addLast(parentIncident);}
+          else if(navigation==2&&!detailTrail.isEmpty()&&id.equals(detailTrail.peekLast()))detailTrail.removeLast();
           rawExpanded = false; showNotificationIncident(id, returnTab);
-          if (notification) { pendingNotificationId = pendingNotificationBase = null; confirmNotificationRead(id, api); }
+          if (notification) { pendingNotificationId = pendingNotificationBase = null; }
+          confirmNotificationRead(id, api,incident.readThroughId);
         });
       } catch (Exception failure) {
         runOnUiThread(() -> {
           if (isDestroyed() || requestVersion != detailRequestVersion || !api.isCurrent(this)) return;
+          loadingDetailId=null;renderBody();
           String message = failure instanceof ServerClient.ApiException && ((ServerClient.ApiException)failure).status == 404
               ? "Lỗi này không còn tồn tại hoặc bạn không có quyền xem. Thông báo vẫn chưa được đánh dấu đã xem."
               : "Chưa tải được chi tiết lỗi. Kiểm tra kết nối rồi thử lại; thông báo vẫn chưa được đánh dấu đã xem.";
           new UiDialog(this).setTitle("Chưa mở được chi tiết lỗi").setMessage(message)
-              .setNegativeButton("Đóng", null).setPositiveButton("Thử lại", (dialog, which) -> openRemoteIncident(id, notification)).show();
+              .setNegativeButton("Đóng", null).setPositiveButton("Thử lại", (dialog, which) -> openRemoteIncident(id, notification,navigation)).show();
         });
       }
     }, "loglens-incident-detail").start();
   }
-  private void confirmNotificationRead(String incidentId, ServerClient api) {
-    try { NotificationReadQueue.incident(this, incidentId); }
+  private void confirmNotificationRead(String incidentId, ServerClient api,String readThroughId) {
+    try { NotificationReadQueue.incident(this, incidentId,readThroughId); }
     catch (Exception failure) { toast("Chưa lưu được xác nhận đã xem trên thiết bị; mở lại thông báo để thử lại."); return; }
+    incidentList.invalidate();notificationList.invalidate();
     getSystemService(NotificationManager.class).cancel(incidentId, 0);
+    getSystemService(NotificationManager.class).cancel(incidentId+":spike",0);
+    getSystemService(NotificationManager.class).cancel(incidentId+":reminder",0);
     new Thread(() -> {
-      try { NotificationReadQueue.flush(this, api); runOnUiThread(() -> { if (!isDestroyed() && api.isCurrent(this)) { notificationList.invalidate(); buildNav(); } }); }
+      try { NotificationReadQueue.flush(this, api); runOnUiThread(() -> { if (!isDestroyed() && api.isCurrent(this)) { notificationList.invalidate();incidentList.invalidate(); buildNav(); } }); }
       catch (Exception failure) { runOnUiThread(() -> { if (!isDestroyed() && api.isCurrent(this)) toast("Đã mở lỗi. Trạng thái đã xem sẽ tự gửi lại khi đồng bộ."); }); }
     }, "loglens-notification-read").start();
   }
@@ -273,6 +297,7 @@ public final class MainActivity extends PreferenceActivity {
 
   @Override protected void onSaveInstanceState(Bundle out) {
     out.putString("noteDraftFor", noteDraftFor);
+    out.putStringArrayList("detailTrail",new ArrayList<>(detailTrail));
     if(dashboard!=null)dashboard.save(out);
     if(developerTop!=null)developerTop.save(out);
     if (statistics != null) statistics.save(out); out.putString("listExceptionType", listExceptionType);
@@ -297,13 +322,13 @@ public final class MainActivity extends PreferenceActivity {
 
   private void switchTab(int next) {
     if(drawerMenu!=null)drawerMenu.closeIfOpen();
-    pendingNotificationId = pendingNotificationBase = null; detailRequestVersion++; hideKeyboard(); if (dashboard != null) dashboard.pause(); tab = next; detailId = null; rawExpanded = false; render(); scroll.scrollTo(0, 0);
+    pendingNotificationId = pendingNotificationBase = null; detailRequestVersion++;loadingDetailId=null;detailTrail.clear(); hideKeyboard(); if (dashboard != null) dashboard.pause(); tab = next; detailId = null; rawExpanded = false; render(); scroll.scrollTo(0, 0);
     if (next != 1 && incidentList != null) incidentList.pause();
   }
 
   private void showLogin(){
     if(authenticationRedirecting||isFinishing())return;
-    authenticationRedirecting=true;detailRequestVersion++;
+    authenticationRedirecting=true;detailRequestVersion++;loadingDetailId=null;
     if(drawerMenu!=null)drawerMenu.hideForLogin();
     View root=findViewById(R.id.root);if(root!=null)root.setVisibility(View.INVISIBLE);
     Intent login=new Intent(this,LoginActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);LoginActivity.copyNotification(getIntent(),login);
@@ -354,29 +379,31 @@ public final class MainActivity extends PreferenceActivity {
 
   private void buildNav() {
     if(authenticationRedirecting||nav==null)return;
-    nav.removeAllViews();
+    nav.removeAllViews();nav.setClipChildren(false);nav.setClipToPadding(false);
     for (int n : new int[]{0, 1, 4, 6, 3, 5}) {
-      final int next=n;LinearLayout item=column(this);item.setGravity(Gravity.CENTER);item.setOnClickListener(v->switchTab(next));item.setFocusable(true);
+      final int next=n;LinearLayout item=column(this);item.setGravity(Gravity.CENTER);item.setClipChildren(false);item.setClipToPadding(false);item.setOnClickListener(v->switchTab(next));item.setFocusable(true);
       long unread=n==3&&ServerConfig.hasSession(this)?ServerConfig.unreadNotifications(this):0;
       item.setContentDescription(TABS[n]+(unread>0?", "+unread+" thông báo chưa đọc":""));
-      android.widget.FrameLayout picture=new android.widget.FrameLayout(this);picture.setClipChildren(false);
+      android.widget.FrameLayout picture=new android.widget.FrameLayout(this);picture.setClipChildren(false);picture.setClipToPadding(false);
       ImageView icon=new ImageView(this);icon.setImageResource(ICONS[n]);icon.setColorFilter(tab==n?BRAND:MUTED);
       picture.addView(icon,new android.widget.FrameLayout.LayoutParams(dp(this,23),dp(this,23),Gravity.CENTER));
-      if(unread>0){TextView badge=text(this,unread>99?"99+":Long.toString(unread),8,WHITE,true);badge.setGravity(Gravity.CENTER);badge.setMinWidth(dp(this,16));badge.setPadding(dp(this,3),0,dp(this,3),0);round(badge,RED,8,false);android.widget.FrameLayout.LayoutParams count=new android.widget.FrameLayout.LayoutParams(-2,dp(this,16),Gravity.TOP|Gravity.END);count.rightMargin=-dp(this,4);count.topMargin=-dp(this,2);picture.addView(badge,count);}
-      item.addView(picture,lp(this,35,28));gap(item,4);
+      if(unread>0){TextView badge=UnreadBadge.create(this,unread);android.widget.FrameLayout.LayoutParams count=new android.widget.FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END);picture.addView(badge,count);}
+      item.addView(picture,lp(this,44,32));gap(item,4);
       TextView caption=text(this,TABS[n],10,tab==n?BRAND:MUTED,tab==n);caption.setGravity(Gravity.CENTER);caption.setSingleLine(true);item.addView(caption);
       nav.addView(item,new LinearLayout.LayoutParams(0,-1,1));
     }
   }
 
   private void renderBody() {
-    if(developerTop!=null&&(tab!=6||detailId!=null))developerTop.pause();
-    if(profilePanel!=null&&(tab!=5||detailId!=null))profilePanel.pause();
-    if (statistics != null && (tab != 4 || detailId != null)) statistics.pause();
-    if (notificationList != null && (tab != 3 || detailId != null)) notificationList.pause();
+    if(noteImagesPanel!=null&&(detailId==null||loadingDetailId!=null))noteImagesPanel.pause();
+    if(developerTop!=null&&(tab!=6||detailId!=null||loadingDetailId!=null))developerTop.pause();
+    if(profilePanel!=null&&(tab!=5||detailId!=null||loadingDetailId!=null))profilePanel.pause();
+    if (statistics != null && (tab != 4 || detailId != null || loadingDetailId!=null)) statistics.pause();
+    if (notificationList != null && (tab != 3 || detailId != null || loadingDetailId!=null)) notificationList.pause();
     content.removeAllViews(); content.setPadding(dp(this, 18), dp(this, 20), dp(this, 18), dp(this, 26));
     if (!ServerConfig.hasSession(this)) { showLogin(); return; }
-    if (detailId != null) { detail(); return; }
+    if(loadingDetailId!=null){if(incidentList!=null)incidentList.pause();if(dashboard!=null)dashboard.pause();detailLoading();return;}
+    if (detailId != null) { if(incidentList!=null)incidentList.pause();detail(); return; }
     switch (tab) {
       case 0: overview(); break;
       case 1: incidents(); break;
@@ -534,16 +561,43 @@ public final class MainActivity extends PreferenceActivity {
     if (!id.equals(detailId)) { noteDraftFor = null; noteDraft = ""; noteId = java.util.UUID.randomUUID().toString(); }
     detailId = id; rawExpanded = false; renderBody(); scroll.scrollTo(0, 0); }
 
+  private void cancelDetailLoading(){
+    detailRequestVersion++;loadingDetailId=null;pendingNotificationId=pendingNotificationBase=null;renderBody();scroll.scrollTo(0,0);
+  }
+  private void detailLoading(){
+    TextView back=text(this,"←  Quay lại",13,BRAND,true);back.setMinHeight(dp(this,45));feedback(back,0,10);back.setOnClickListener(v->cancelDetailLoading());content.addView(back);gap(content,14);
+    content.addView(text(this,getString(R.string.detail_loading_title),24,INK,true));gap(content,16);
+    LinearLayout state=card(this),line=row(this);android.widget.ProgressBar spinner=new android.widget.ProgressBar(this);spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(BRAND));line.addView(spinner,lp(this,24,24));TextView caption=text(this,getString(R.string.detail_loading_message),14,BRAND,true);caption.setPadding(dp(this,12),0,0,0);line.addView(caption,new LinearLayout.LayoutParams(0,-2,1));state.addView(line);gap(state,13);state.addView(muted(this,getString(R.string.detail_loading_hint)));addCard(content,state);
+    for(int n=0;n<2;n++){LinearLayout skeleton=card(this);for(int i=0;i<3;i++){View placeholder=new View(this);round(placeholder,LINE,5,false);skeleton.addView(placeholder,lp(this,i==2?160:-1,i==0?17:11));if(i<2)gap(skeleton,12);}addCard(content,skeleton);}
+  }
+  private void backFromDetail(){
+    if(!detailTrail.isEmpty()){openRemoteIncident(detailTrail.peekLast(),false,2);return;}
+    detailRequestVersion++;detailId=null;renderBody();scroll.scrollTo(0,0);
+  }
+  private void reminderSnapshot(Incident incident){
+    if(incident.lastReminderAt<=0||incident.statusChangedAt<=0||!incident.open())return;
+    LinearLayout panel=card(this);panel.addView(pill(this,getString(R.string.reminder_latest),BRAND,SOFT),lp(this,-2,-2));gap(panel,10);panel.addView(text(this,ReminderNotifications.summary(this,"Mới".equals(incident.status)?"UNCLAIMED":"IN_PROGRESS",incident.statusChangedAt,incident.lastReminderAt,incident.owner),14,INK,true));gap(panel,6);panel.addView(muted(this,date(incident.lastReminderAt)));addCard(content,panel);
+  }
+  private void spikeSnapshot(Incident incident){
+    if(incident.latestSpikeAt<=0||incident.latestSpikeCount<2||incident.spikeWindowSeconds<1)return;
+    LinearLayout panel=card(this);round(panel,0xFFFFF7EA,17,true);panel.addView(pill(this,getString(R.string.spike_latest),AMBER,0xFFFFE9C5),lp(this,-2,-2));gap(panel,10);panel.addView(text(this,SpikeNotifications.summary(this,incident.latestSpikeCount,incident.spikeWindowSeconds),18,INK,true));gap(panel,6);panel.addView(muted(this,date(incident.latestSpikeAt)));addCard(content,panel);
+  }
+  private void recurrence(Incident incident){
+    if(incident.previousIncidentId.isEmpty())return;
+    LinearLayout panel=card(this);round(panel,0xFFFFF7EA,17,true);panel.addView(pill(this,getString(R.string.incident_recurrence_badge),AMBER,0xFFFFE9C5),lp(this,-2,-2));gap(panel,10);
+    panel.addView(text(this,getString(R.string.incident_recurrence_explanation,incident.previousIncidentId),14,INK,true));gap(panel,7);panel.addView(muted(this,getString(R.string.incident_recurrence_hint)));gap(panel,12);
+    panel.addView(button(this,getString(R.string.incident_recurrence_link,incident.previousIncidentId),false,()->openRemoteIncident(incident.previousIncidentId,false,1)));addCard(content,panel);
+  }
   private void detail() {
     Incident i = store.incident(detailId); if (i == null) { detailId = null; renderBody(); return; }
     LogAnalyzer.Analysis a = i.analysis;
     TextView back = text(this, "←  Quay lại", 13, BRAND, true); back.setMinHeight(dp(this, 45));
-    back.setOnClickListener(v -> { detailRequestVersion++; detailId = null; renderBody(); scroll.scrollTo(0, 0); }); content.addView(back);
+    back.setOnClickListener(v -> backFromDetail()); content.addView(back);
     content.addView(label(this, i.id + " / " + i.source.toUpperCase(Locale.ROOT))); gap(content, 9);
     content.addView(text(this, shortException(a.exception), 26, INK, true)); gap(content, 12);
     LinearLayout badges = row(this); badges.addView(pill(this, a.severity, severityColor(a.severity), severityFill(a.severity)));
     TextView env = pill(this, i.environment, BRAND, SOFT); LinearLayout.LayoutParams ep = lp(this, -2, -2); ep.leftMargin = dp(this, 7);
-    badges.addView(env, ep); content.addView(badges); gap(content, 10);content.addView(StatusBadge.create(this,i.status),lp(this,-2,-2));gap(content,15);
+    badges.addView(env, ep); content.addView(badges); gap(content, 10);content.addView(StatusBadge.create(this,i.status),lp(this,-2,-2));gap(content,15);recurrence(i);spikeSnapshot(i);reminderSnapshot(i);
     LinearLayout service = card(this); service.addView(text(this, i.service, 17, INK, true)); gap(service, 6);
     service.addView(pill(this, "DỰ ÁN · " + ProjectCatalog.display(i), BRAND, SOFT)); gap(service, 10);
     service.addView(text(this, "Người code: " + ProjectCatalog.author(i), 14, INK, true)); gap(service, 5);
@@ -563,7 +617,7 @@ public final class MainActivity extends PreferenceActivity {
     } else if (!i.status.equals("Mới")) content.addView(muted(this, "Sự cố được cập nhật bởi Dev tiếp nhận: " + i.owner));
     if (i.resolvedAt > 0) { gap(content, 8); content.addView(muted(this, "Hoàn thành lúc: " + date(i.resolvedAt))); }
     gap(content, 16); notes(i);
-    content.addView(button(this, "Làm mới chi tiết / phân tích", false, () -> openRemoteIncident(i.id, false))); gap(content, 12);
+    content.addView(button(this, "Làm mới chi tiết / phân tích", false, () -> openRemoteIncident(i.id, false,3))); gap(content, 12);
     LinearLayout interpretation = card(this); interpretation.addView(pill(this, "✦  DIỄN GIẢI TIẾNG VIỆT", BRAND, SOFT)); gap(interpretation, 13);
     if (!i.analysisStatus.isEmpty()) {
       String state = "SUCCEEDED".equals(i.analysisStatus) ? "Đã phân tích" : "DEAD".equals(i.analysisStatus) ? "Phân tích thất bại"
@@ -683,6 +737,7 @@ public final class MainActivity extends PreferenceActivity {
   }
   @Override protected void onActivityResult(int request, int result, Intent data) {
     super.onActivityResult(request, result, data);
+    if(noteImagesPanel!=null&&noteImagesPanel.onActivityResult(request,result,data))return;
     if(profilePanel!=null&&profilePanel.onActivityResult(request,result,data))return;
     if (request != IMPORT_LOG || result != RESULT_OK || data == null || data.getData() == null) return;
     Uri uri = data.getData();
@@ -758,7 +813,7 @@ public final class MainActivity extends PreferenceActivity {
     new Thread(() -> {
       try { Incident changed = api.update(incident, status, "");
         runOnUiThread(() -> { updating = false; if (isDestroyed() || !api.isCurrent(this)) return;
-          store = new MonitorStore(this); store.upsertRemote(changed, false); invalidateIncidentViews();
+          store = new MonitorStore(this); store.upsertRemote(changed, false); getSystemService(NotificationManager.class).cancel(incident.id+":reminder",0); invalidateIncidentViews(); confirmNotificationRead(incident.id,api,changed.readThroughId);
           if (incident.id.equals(detailId)) renderBody(); toast("Đã cập nhật trạng thái trên server");
         });
       } catch (Exception failure) { runOnUiThread(() -> { updating = false; if (isDestroyed() || !api.isCurrent(this)) return;
@@ -806,6 +861,7 @@ public final class MainActivity extends PreferenceActivity {
       if (updating && incident.id.equals(updatingIncidentId) && "note".equals(updateOperation)) UiBusy.show(save, "Đang lưu…");
       form.addView(save);
     }
+    if(noteImagesPanel!=null)noteImagesPanel.render(form,incident,editable);
     addCard(content, form);
   }
   private void saveNote(Incident incident) {
@@ -939,8 +995,9 @@ public final class MainActivity extends PreferenceActivity {
   }
   @Override public void onBackPressed() {
     if(drawerMenu!=null&&drawerMenu.closeIfOpen())return;
+    if(loadingDetailId!=null){cancelDetailLoading();return;}
     detailRequestVersion++;
-    if (detailId != null) { detailId = null; renderBody(); }
+    if (detailId != null) { backFromDetail(); }
     else if (tab != 0) switchTab(0); else super.onBackPressed();
   }
   private static final class TimeChart extends View {

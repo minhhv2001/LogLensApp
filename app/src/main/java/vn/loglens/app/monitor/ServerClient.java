@@ -122,7 +122,7 @@ public final class ServerClient {
     } throw new IOException("API vượt giới hạn số trang; tăng maxPages sau khi kiểm tra backend");
   }
   private Incident incident(JSONObject row) throws JSONException {
-    Incident i = IncidentJson.decode(row); i.remoteId = i.id; i.remoteBaseUrl = base; return i;
+    Incident i = IncidentJson.decode(row); i.remoteId = i.id; i.remoteBaseUrl = base; i.readScope=accountScope==null?"":accountScope; return i;
   }
   public List<Incident> fetch() throws Exception {
     JSONArray rows = pages("incidents", "incidents"); List<Incident> result = new ArrayList<>(); Set<String> ids = new HashSet<>();
@@ -172,9 +172,11 @@ public final class ServerClient {
   private MonitorStore.Alert alert(JSONObject row) throws JSONException {
     MonitorStore.Alert a=new MonitorStore.Alert();a.remoteId=row.getString("id");a.remoteBaseUrl=base;a.id="API:"+a.remoteId;
     a.incidentId=row.getString("incidentId");a.recipient=row.getString("recipient");a.body=row.getString("body");
+    a.notificationType=row.optString("notificationType","INCIDENT");a.spikeCount=row.optLong("spikeCount",0);a.spikeAt=row.optLong("spikeAt",0);a.spikeWindowSeconds=row.optInt("spikeWindowSeconds",0);
+    a.reminderActive=row.optBoolean("reminderActive",true);a.reminderReason=row.optString("reminderReason","");a.reminderAt=row.optLong("reminderAt",0);a.reminderSince=row.optLong("reminderSince",0);a.assignedDeveloper=row.optString("assignedDeveloper","");
     a.createdAt=row.getLong("createdAt");a.read=row.getBoolean("read");a.readAt=row.optLong("readAt",0);
     a.codeAuthor=row.optString("codeAuthor","");a.title=row.optString("title",a.incidentId);a.project=row.optString("project");a.environment=row.optString("environment");
-    a.severity=row.optString("severity","UNKNOWN");a.analysisStatus=row.optString("analysisStatus","");a.recipientId=row.optString("recipientId");a.accountScope=accountScope;
+    a.severity=row.optString("severity","UNKNOWN");a.analysisStatus=row.optString("analysisStatus","");a.previousIncidentId=row.isNull("previousIncidentId")?"":row.optString("previousIncidentId","");a.recipientId=row.optString("recipientId");a.accountScope=accountScope;
     return a;
   }
   public static final class NotificationPage {
@@ -256,13 +258,42 @@ public final class ServerClient {
   public JSONObject auth(String endpoint,JSONObject body) throws Exception {
     return request("POST",settings.path(endpoint),body,200,202);
   }
+  public JSONObject noteImages(String incident) throws Exception {return request("GET",settings.path("noteImages",incident),null,200);}
+  public JSONObject removeNoteImage(String incident,String image) throws Exception {imageId(image);return request("DELETE",settings.path("noteImages",incident)+"/"+ApiSettings.encode(image),null,200);}
+  public JSONObject uploadNoteImage(String incident,String uploadId,File image) throws Exception {
+    imageId(uploadId);if(!image.isFile()||image.length()<1||image.length()>10*1024*1024)throw new IOException("Ảnh tải lên quá lớn hoặc không còn trên máy");
+    String boundary="LogLens"+UUID.randomUUID().toString().replace("-","");
+    String prefix="--"+boundary+"\r\nContent-Disposition: form-data; name=\"uploadId\"\r\n\r\n"+uploadId+"\r\n--"+boundary+"\r\nContent-Disposition: form-data; name=\"file\"; filename=\"evidence.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n";
+    byte[] before=prefix.getBytes(StandardCharsets.UTF_8),after=("\r\n--"+boundary+"--\r\n").getBytes(StandardCharsets.UTF_8);
+    HttpURLConnection connection=imageConnection("POST",settings.path("noteImages",incident));
+    try{connection.setReadTimeout(Math.max(30000,settings.readTimeoutMs));connection.setRequestProperty("Content-Type","multipart/form-data; boundary="+boundary);connection.setDoOutput(true);connection.setFixedLengthStreamingMode(before.length+image.length()+after.length);
+      try(OutputStream out=connection.getOutputStream();InputStream in=new FileInputStream(image)){out.write(before);byte[] buffer=new byte[8192];int n;while((n=in.read(buffer))!=-1)out.write(buffer,0,n);out.write(after);}
+      int code=connection.getResponseCode();if(code!=200&&code!=201)throw imageFailure(connection,code);try(InputStream in=connection.getInputStream()){return new JSONObject(new String(imageRead(in,262144),StandardCharsets.UTF_8));}
+    }finally{connection.disconnect();}
+  }
+  public byte[] noteImageBytes(String incident,String image,boolean thumbnail) throws Exception {
+    imageId(image);HttpURLConnection connection=imageConnection("GET",settings.path("noteImages",incident)+"/"+ApiSettings.encode(image)+(thumbnail?"?thumbnail=true":""));
+    try{int code=connection.getResponseCode();if(code!=200)throw imageFailure(connection,code);String type=connection.getContentType();if(type==null||!(type.startsWith("image/jpeg")||type.startsWith("image/png")))throw new IOException("Server chưa trả dữ liệu ảnh hợp lệ");try(InputStream in=connection.getInputStream()){return imageRead(in,thumbnail?1024*1024:10*1024*1024);}}finally{connection.disconnect();}
+  }
+  private HttpURLConnection imageConnection(String method,String path)throws Exception{
+    HttpURLConnection connection=(HttpURLConnection)new URL(base+path).openConnection();connection.setConnectTimeout(settings.connectTimeoutMs);connection.setReadTimeout(Math.max(20000,settings.readTimeoutMs));connection.setInstanceFollowRedirects(false);connection.setRequestMethod(method);connection.setRequestProperty("Authorization","Bearer "+key);connection.setRequestProperty("X-Device-Id",deviceId);connection.setRequestProperty("X-LogLens-Contract","1.0");connection.setRequestProperty("Accept","application/json,image/jpeg,image/png");return connection;
+  }
+  private ApiException imageFailure(HttpURLConnection connection,int code){
+    ApiException failure=new ApiException(code,connection.getHeaderField("Retry-After"));try(InputStream in=connection.getErrorStream()){if(in!=null){JSONObject body=new JSONObject(new String(imageRead(in,16384),StandardCharsets.UTF_8));String message=body.optString("message","");if(message.length()<=500)failure.serverMessage=message;failure.errorCode=body.optString("code","");}}catch(Exception ignored){}
+    if(code==401&&context!=null)ServerConfig.expireSession(context,base,key);return failure;
+  }
+  private byte[] imageRead(InputStream in,int maximum)throws IOException{try(ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] buffer=new byte[8192];int n;while((n=in.read(buffer))!=-1){if(out.size()+n>maximum)throw new IOException("Dữ liệu ảnh vượt giới hạn");out.write(buffer,0,n);}return out.toByteArray();}}
+  private void imageId(String value)throws IOException{try{if(!UUID.fromString(value).toString().equals(value))throw new IllegalArgumentException();}catch(RuntimeException bad){throw new IOException("Mã ảnh không hợp lệ");}}
+
   public JSONObject me() throws Exception {return request("GET",settings.path("me"),null,200);}
   public JSONObject developerProfile() throws Exception {return request("GET",settings.path("profile"),null,200);}
   public JSONObject updateDeveloperProfile(String name,String phone,String email) throws Exception {return request("PUT",settings.path("profile"),new JSONObject().put("name",name).put("phoneNumber",phone).put("email",email),200);}
   public JSONObject updateDeveloperProfile(String name,String phone) throws Exception {return request("PUT",settings.path("profile"),new JSONObject().put("name",name).put("phoneNumber",phone),200);}
   public JSONObject updateDeveloperAvatar(String image) throws Exception {return request("PUT",settings.path("profileAvatar"),new JSONObject().put("image",image),200);}
-  public JSONObject readIncidentNotifications(String incidentId) throws Exception {
-    return deviceResponse(request("POST",settings.path("notificationReadIncident",incidentId),new JSONObject().put("read",true),200));
+  public JSONObject readIncidentNotifications(String incidentId) throws Exception {return readIncidentNotifications(incidentId,null);}
+  public JSONObject readIncidentNotifications(String incidentId,Long upToId) throws Exception {
+    JSONObject body=new JSONObject().put("read",true);if(upToId!=null)body.put("upToId",upToId);
+    return deviceResponse(request("POST",settings.path("notificationReadIncident",incidentId),body,200));
   }
   public void registerDevice(String id, String token) throws Exception {
     request("POST", settings.path("devices"), new JSONObject().put("installationId", id).put("token", token).put("platform", "android").put("provider", "fcm"), 200, 201, 204);

@@ -1,0 +1,8 @@
+<resources>
+    <string name="spike_banner_title">Error spike · %1$s</string>
+    <string name="spike_badge">↗ Error spike</string>
+    <string name="spike_latest">Latest error spike</string>
+    <string name="spike_minutes">%1$d minutes</string>
+    <string name="spike_seconds">%1$d seconds</string>
+    <string name="spike_count_window">%1$d occurrences in %2$s</string>
+</resources>

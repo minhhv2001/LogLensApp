@@ -136,7 +136,7 @@ final class NotificationListPanel {
       try {
         JSONObject result=client.readAllNotifications(upTo);final long unreadCount=result.getLong("unreadCount");
         handler.post(()->{
-          if(!current(client))return;markingAll=false;setUnread(unreadCount);dirty=true;
+          if(!current(client))return;ServerConfig.prefs(activity).edit().putLong("allReadThrough:"+ServerConfig.notificationScope(activity),Long.parseLong(upTo)).apply();markingAll=false;setUnread(unreadCount);dirty=true;
           if(target!=null)load(true);
         });
       }catch(Exception failure){handler.post(()->{if(!current(client))return;markingAll=false;error="Chưa xác nhận đọc tất cả. Thử lại sau.";draw();});}
@@ -154,16 +154,19 @@ final class NotificationListPanel {
       warning.addView(compactAction(activity.getString(R.string.notifications_retry),()->load(!loaded||nextCursor.isEmpty())),lp(activity,-2,-2));addCard(target,warning);
     }
     for(MonitorStore.Alert notice:rows){
-      LinearLayout item=card(activity);item.addView(pill(activity,notice.read?"Đã xem":"● Chưa xem",notice.read?MUTED:BRAND,notice.read?CANVAS:SOFT));gap(item,10);
+      boolean read=notice.read||NotificationReadQueue.wasViewed(activity,ServerConfig.notificationScope(activity),notice);
+      LinearLayout item=card(activity);item.addView(pill(activity,read?"Đã xem":"● Chưa xem",read?MUTED:BRAND,read?CANVAS:SOFT));gap(item,10);
+      if("REMINDER".equals(notice.notificationType)){item.addView(pill(activity,activity.getString(notice.reminderActive?R.string.reminder_badge:R.string.reminder_inactive_badge),notice.reminderActive?BRAND:MUTED,notice.reminderActive?SOFT:CANVAS),lp(activity,-2,-2));gap(item,8);}
+      if("SPIKE".equals(notice.notificationType)){item.addView(pill(activity,activity.getString(R.string.spike_badge),AMBER,0xFFFFF4E5),lp(activity,-2,-2));gap(item,8);}
       item.addView(text(activity,notice.title.isEmpty()?"Sự cố #"+notice.incidentId:notice.title,17,INK,true));gap(item,6);
       item.addView(text(activity,notice.project+" · "+notice.environment,12,BRAND,true));gap(item,6);
       TextView preview=muted(activity,notice.body);preview.setMaxLines(3);item.addView(preview);gap(item,8);
       item.addView(muted(activity,"Gửi đến "+notice.recipient+" · "+date(notice.createdAt)));
-      if(notice.read && notice.readAt>0){gap(item,5);item.addView(muted(activity,"Đã xem lúc: "+date(notice.readAt)));}gap(item,10);
+      if(read && notice.readAt>0){gap(item,5);item.addView(muted(activity,"Đã xem lúc: "+date(notice.readAt)));}gap(item,10);
       LinearLayout footer=row(activity);footer.setGravity(Gravity.END);
       TextView detail=compactAction(activity.getString(R.string.notifications_view_detail),()->opened(notice));detail.setContentDescription(activity.getString(R.string.notifications_view_detail_accessibility,notice.title.isEmpty()?notice.incidentId:notice.title));footer.addView(detail,lp(activity,-2,-2));item.addView(footer);
-      feedback(item,notice.read?WHITE:0xFFFCFBFF,17);item.setOnClickListener(v->opened(notice));item.setFocusable(true);
-      item.setContentDescription("Thông báo "+notice.remoteId+", "+notice.title+", "+(notice.read?"đã xem":"chưa xem"));addCard(target,item);
+      feedback(item,read?WHITE:UNREAD,17);item.setOnClickListener(v->opened(notice));item.setFocusable(true);
+      item.setContentDescription("Thông báo "+notice.remoteId+", "+notice.title+", "+(read?"đã xem":"chưa xem"));addCard(target,item);
     }
     if(loaded&&rows.isEmpty()&&!loading&&error.isEmpty()){
       LinearLayout empty=card(activity);empty.addView(text(activity,"Chưa có thông báo",17,INK,true));gap(empty,8);empty.addView(muted(activity,"Thông báo xuất hiện ngay khi server nhận lỗi, kể cả khi chưa có phân tích AI. Kiểm tra bộ lọc nếu chưa thấy kết quả."));addCard(target,empty);

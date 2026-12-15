@@ -50,14 +50,19 @@ public final class PushSupport {
     String id = data.get("incidentId"), event = data.get("eventId"), type = data.get("type");
     if (!ServerConfig.hasSession(c) || !p.getBoolean("pushEnabled", false) || !ServerConfig.url(c).equals(p.getString("registeredBase", ""))
         || id == null || !id.matches("[A-Za-z0-9_.:-]{1,200}") || event == null || !event.matches("[A-Za-z0-9_.:-]{1,200}")
-        || !("incident.created".equals(type) || "incident.updated".equals(type))) return false;
-    if(!ServerConfig.profile(c).optString("id").equals(data.get("recipientId")) || NotificationReadQueue.wasViewed(c,ServerConfig.notificationScope(c),id))return false;
+        || !("incident.created".equals(type) || "incident.updated".equals(type) || "incident.spike".equals(type) || "incident.reminder".equals(type))) return false;
+    boolean spike="incident.spike".equals(type),reminder="incident.reminder".equals(type);long count=0,at=0,since=0;int seconds=0;
+    if(reminder){try{at=Long.parseLong(data.get("reminderAt"));since=Long.parseLong(data.get("reminderSince"));if(at<=0||since<=0||at<since||!("UNCLAIMED".equals(data.get("reminderReason"))||"IN_PROGRESS".equals(data.get("reminderReason")))||data.get("notificationId")==null||!data.get("notificationId").matches("[1-9][0-9]{0,18}"))return false;}catch(RuntimeException invalid){return false;}}
+    if(spike){try{count=Long.parseLong(data.get("spikeCount"));at=Long.parseLong(data.get("spikeAt"));seconds=Integer.parseInt(data.get("spikeWindowSeconds"));if(count<2||at<=0||seconds<1||seconds>86400||data.get("notificationId")==null||!data.get("notificationId").matches("[1-9][0-9]{0,18}"))return false;}catch(RuntimeException invalid){return false;}}
+    if(!ServerConfig.profile(c).optString("id").equals(data.get("recipientId")) || (spike||reminder?NotificationReadQueue.notificationViewed(c,ServerConfig.notificationScope(c),id,data.get("notificationId")):NotificationReadQueue.wasViewed(c,ServerConfig.notificationScope(c),id)))return false;
     // Payload cannot select a URL, token or run a command; only navigate by incident ID.
     String key = ServerConfig.notificationScope(c) + "|" + event;
     List<String> seen = new ArrayList<>(Arrays.asList(p.getString("pushSeen", "").split("\n")));
     if (seen.contains(key)) return false;
     seen.add(key); while (seen.size() > 100) seen.remove(0);
     p.edit().putString("pushSeen", String.join("\n", seen)).apply();
-    IncidentNotifications.pending(c,id,ServerConfig.url(c),data.get("project"),data.get("environment"),data.get("codeAuthor"),data.get("severity"),data.get("analysisStatus")); return true;
+    if(reminder){MonitorStore.Alert notice=new MonitorStore.Alert();notice.notificationType="REMINDER";notice.remoteId=data.get("notificationId");notice.incidentId=id;notice.remoteBaseUrl=ServerConfig.url(c);notice.project=data.get("project");notice.environment=data.get("environment");notice.severity=data.get("severity");notice.analysisStatus=data.get("analysisStatus");notice.reminderReason=data.get("reminderReason");notice.reminderAt=at;notice.reminderSince=since;notice.assignedDeveloper=data.get("assignedDeveloper");ReminderNotifications.post(c,notice);return true;}
+    if(spike){SpikeNotifications.post(c,id,ServerConfig.url(c),data.get("project"),data.get("environment"),data.get("codeAuthor"),data.get("severity"),data.get("analysisStatus"),data.get("previousIncidentId"),count,seconds,at);return true;}
+    IncidentNotifications.pending(c,id,ServerConfig.url(c),data.get("project"),data.get("environment"),data.get("codeAuthor"),data.get("severity"),data.get("analysisStatus"),data.get("previousIncidentId")); return true;
   }
 }

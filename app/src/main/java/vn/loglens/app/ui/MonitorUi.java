@@ -14,6 +14,7 @@ import android.widget.TextView;
 final class MonitorUi {
   static final int INK = 0xFF17243B, MUTED = 0xFF728097, BRAND = 0xFF5658E8;
   static final int SOFT = 0xFFEEEDFF, CANVAS = 0xFFF5F7FB, WHITE = 0xFFFFFFFF;
+  static final int UNREAD = 0xFFEEF0F3;
   static final int LINE = 0xFFE6EBF2, GREEN = 0xFF0A947C, RED = 0xFFD74A60, AMBER = 0xFFB66C1F;
   private MonitorUi() {}
   static float sp(Context c,float n){return android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,n,c.getResources().getDisplayMetrics());}

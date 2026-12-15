@@ -1,0 +1,14 @@
+<resources>
+    <string name="reminder_unclaimed_title">Ownership reminder · %1$s</string>
+    <string name="reminder_processing_title">Resolution reminder · %1$s</string>
+    <string name="reminder_badge">Overdue incident reminder</string>
+    <string name="reminder_latest">Latest incident reminder</string>
+    <string name="reminder_hours">%1$d hours</string>
+    <string name="reminder_minutes">%1$d minutes</string>
+    <string name="reminder_hours_minutes">%1$d hours %2$d minutes</string>
+    <string name="reminder_unclaimed_body">Critical incident remains unclaimed after %1$s</string>
+    <string name="reminder_processing_body">In progress for %1$s · %2$s</string>
+    <string name="reminder_unknown_owner">Assignee unknown</string>
+    <string name="reminder_owner">Assigned to: %1$s</string>
+    <string name="reminder_inactive_badge">Previous reminder</string>
+</resources>

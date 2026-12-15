@@ -3392,6 +3392,226 @@
           }
         }
       }
+    },
+    "/incidents/{id}/note-images": {
+      "get": {
+        "operationId": "listNoteImages",
+        "summary": "List evidence image metadata for a Dev who can view incidents",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "X-Device-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Image metadata only; original bytes and thumbnails use the authenticated binary endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteImagesPage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "uploadNoteImage",
+        "summary": "Assignee or ADMIN uploads one JPEG/PNG; stable uploadId makes ambiguous retries idempotent",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "X-Device-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "uploadId",
+                  "file"
+                ],
+                "properties": {
+                  "uploadId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Image metadata only; original bytes and thumbnails use the authenticated binary endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteImagesPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Assigned developer or ADMIN required"
+          },
+          "409": {
+            "description": "Image limit or reused uploadId with different content"
+          },
+          "413": {
+            "description": "Image too large"
+          }
+        }
+      }
+    },
+    "/incidents/{id}/note-images/{imageId}": {
+      "get": {
+        "operationId": "getNoteImage",
+        "summary": "Read the private image, or its small JPEG thumbnail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "imageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Device-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "thumbnail",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authenticated image bytes; no public storage URL, no-store caching.",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Image is missing or was deleted"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteNoteImage",
+        "summary": "Assignee or ADMIN removes metadata and deletes private files after commit; safe to retry",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "imageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Device-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Image metadata only; original bytes and thumbnails use the authenticated binary endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteImagesPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Assigned developer or ADMIN required"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3759,6 +3979,59 @@
             "type": "integer",
             "format": "int64",
             "nullable": true
+          },
+          "read": {
+            "type": "boolean",
+            "description": "Read state of this incident for the authenticated developer, shared with their notification READ_DATE."
+          },
+          "readKnown": {
+            "type": "boolean",
+            "description": "True when a developer session supplied the personal read state; false for shared service-key access."
+          },
+          "readAt": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "First viewed time in epoch milliseconds, or null if unread."
+          },
+          "previousIncidentId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Most recent resolved incident matched in the same project/environment. Open GET /incidents/{id} to review its resolution notes."
+          },
+          "isRecurring": {
+            "type": "boolean",
+            "description": "True when this new incident is linked to a previous resolved incident."
+          },
+          "readThroughId": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$",
+            "description": "Personal notification boundary in this detail snapshot. Echo as upToId when marking the opened incident read."
+          },
+          "latestSpikeAt": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "latestSpikeCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "spikeWindowSeconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "statusChangedAt": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "UTC stage start in epoch milliseconds; log repeats and note edits do not reset it."
+          },
+          "lastReminderAt": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
           }
         }
       },
@@ -3832,6 +4105,60 @@
               "SUCCEEDED",
               "DEAD"
             ]
+          },
+          "previousIncidentId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Most recent resolved incident matched in the same project/environment. Open GET /incidents/{id} to review its resolution notes."
+          },
+          "isRecurring": {
+            "type": "boolean",
+            "description": "True when this new incident is linked to a previous resolved incident."
+          },
+          "notificationType": {
+            "type": "string",
+            "enum": [
+              "INCIDENT",
+              "SPIKE",
+              "REMINDER"
+            ],
+            "description": "SPIKE is a distinct unread alert for an already grouped incident."
+          },
+          "spikeCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Immutable count of distinct received event IDs in the alert window."
+          },
+          "spikeWindowSeconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "spikeAt": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "reminderReason": {
+            "type": "string",
+            "description": "UNCLAIMED or IN_PROGRESS for REMINDER; empty for other notification types."
+          },
+          "reminderAt": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "reminderSince": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "reminderActive": {
+            "type": "boolean",
+            "description": "Whether the current incident still matches the reminded stage. Historical inactive reminders remain in the inbox but must not notify."
+          },
+          "assignedDeveloper": {
+            "type": "string"
           }
         }
       },
@@ -4038,6 +4365,12 @@
             "type": "integer",
             "format": "int64",
             "minimum": 1
+          },
+          "previousIncidentId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "Linked resolved incident ID for recurrence; event retries retain the same link."
           }
         }
       },
@@ -4600,6 +4933,81 @@
             "type": "integer",
             "format": "int64",
             "minimum": 0
+          }
+        }
+      },
+      "NoteImage": {
+        "type": "object",
+        "required": [
+          "id",
+          "fileName",
+          "contentType",
+          "bytes",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png"
+            ]
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "uploadedById": {
+            "type": "string"
+          },
+          "uploadedBy": {
+            "type": "string"
+          }
+        }
+      },
+      "NoteImagesPage": {
+        "type": "object",
+        "required": [
+          "images",
+          "limit",
+          "maxBytes"
+        ],
+        "properties": {
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NoteImage"
+            }
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Default 6 images per incident."
+          },
+          "maxBytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Default 5242880 bytes per image."
+          },
+          "uploadedId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       }

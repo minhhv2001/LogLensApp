@@ -1,0 +1,5 @@
+<resources>
+    <string name="detail_loading_title">Chi tiết sự cố</string>
+    <string name="detail_loading_message">Đang tải chi tiết lỗi…</string>
+    <string name="detail_loading_hint">Đang lấy log gốc và kết quả phân tích mới nhất.</string>
+</resources>

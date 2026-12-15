@@ -37,16 +37,19 @@ public final class IncidentNotifications {
         .setContentIntent(PendingIntent.getActivity(c,1,new Intent(c,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT)).setOngoing(true).build();
   }
   public static void post(Context c,Incident incident){
-    show(c,incident.id,incident.remoteBaseUrl.isEmpty()?ServerConfig.url(c):incident.remoteBaseUrl,incident.project,incident.environment,incident.codeAuthor,incident.analysis==null?"UNKNOWN":incident.analysis.severity,incident.analysisStatus);
+    show(c,incident.id,incident.remoteBaseUrl.isEmpty()?ServerConfig.url(c):incident.remoteBaseUrl,incident.project,incident.environment,incident.codeAuthor,incident.analysis==null?"UNKNOWN":incident.analysis.severity,incident.analysisStatus,incident.previousIncidentId);
   }
   public static void postAlert(Context c,MonitorStore.Alert alert){
+    if("REMINDER".equals(alert.notificationType)){ReminderNotifications.post(c,alert);return;}
+    if("SPIKE".equals(alert.notificationType)){SpikeNotifications.post(c,alert.incidentId,alert.remoteBaseUrl,alert.project,alert.environment,alert.codeAuthor,alert.severity,alert.analysisStatus,alert.previousIncidentId,alert.spikeCount,alert.spikeWindowSeconds,alert.spikeAt);return;}
     // Do not expose the AI summary, exception text or code location on the phone banner.
-    show(c,alert.incidentId,alert.remoteBaseUrl,alert.project,alert.environment,alert.codeAuthor,alert.severity,alert.analysisStatus);
+    show(c,alert.incidentId,alert.remoteBaseUrl,alert.project,alert.environment,alert.codeAuthor,alert.severity,alert.analysisStatus,alert.previousIncidentId);
   }
   public static void pending(Context c,String id,String base){pending(c,id,base,"","","");}
   public static void pending(Context c,String id,String base,String project,String environment,String codeAuthor){pending(c,id,base,project,environment,codeAuthor,"UNKNOWN","PENDING");}
-  public static void pending(Context c,String id,String base,String project,String environment,String codeAuthor,String severity,String analysisStatus){show(c,id,base,project,environment,codeAuthor,severity,analysisStatus==null?"PENDING":analysisStatus);}
-  private static synchronized void show(Context c,String id,String base,String project,String environment,String author,String severity,String analysisStatus){
+  public static void pending(Context c,String id,String base,String project,String environment,String codeAuthor,String severity,String analysisStatus){pending(c,id,base,project,environment,codeAuthor,severity,analysisStatus,"");}
+  public static void pending(Context c,String id,String base,String project,String environment,String codeAuthor,String severity,String analysisStatus,String previousIncidentId){show(c,id,base,project,environment,codeAuthor,severity,analysisStatus==null?"PENDING":analysisStatus,previousIncidentId);}
+  private static synchronized void show(Context c,String id,String base,String project,String environment,String author,String severity,String analysisStatus,String previousIncidentId){
     channels(c);if(!allowed(c))return;
     String system=compact(project,35),env=compact(environment,15).toUpperCase(java.util.Locale.ROOT),dev=compact(author,55);
     if(env.equals("PRO")||env.equals("PROD"))env="PRODUCTION";
@@ -56,6 +59,7 @@ public final class IncidentNotifications {
     if(!acceptPresentation(c,id,base,rank))return;
     Context localized=vn.loglens.app.AppPreferences.wrap(c);
     String title=localized.getString(R.string.notification_banner_title,severityLabel(localized,level,analysisStatus),system.isEmpty()?localized.getString(R.string.notification_banner_system):system)+(env.isEmpty()?"":" · "+env);
+    if(previousIncidentId!=null&&previousIncidentId.matches("[1-9][0-9]{0,18}")&&!previousIncidentId.equals(id))title=localized.getString(R.string.incident_recurrence_banner,title);
     String developer=dev.isEmpty()||dev.equalsIgnoreCase(ProjectCatalog.UNKNOWN)?localized.getString(R.string.notification_banner_unknown_dev):localized.getString(R.string.notification_banner_dev,dev);
     String body=localized.getString(R.string.notification_banner_body,developer);
     Notification notice=new Notification.Builder(c,ALERTS).setSmallIcon(R.drawable.ic_notification)

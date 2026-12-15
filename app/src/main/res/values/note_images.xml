@@ -1,0 +1,28 @@
+<resources>
+    <string name="note_images_title">Ảnh đính kèm · %1$d/%2$d</string>
+    <string name="note_images_refresh">Làm mới ảnh đính kèm</string>
+    <string name="note_images_hint">Ảnh nguyên nhân, cách khắc phục hoặc kết quả kiểm tra. Bấm ảnh để phóng to.</string>
+    <string name="note_images_empty">Chưa có ảnh đính kèm.</string>
+    <string name="note_images_add">＋ Thêm ảnh</string>
+    <string name="note_images_selected">Ảnh đang chọn · chưa tải lên</string>
+    <string name="note_images_upload">Tải ảnh lên</string>
+    <string name="note_images_discard">Bỏ chọn</string>
+    <string name="note_images_loading">Đang tải danh sách ảnh…</string>
+    <string name="note_images_preparing">Đang chuẩn bị ảnh…</string>
+    <string name="note_images_saving">Đang lưu ảnh…</string>
+    <string name="note_images_retry">Tải lại danh sách</string>
+    <string name="note_images_uploaded">Đã lưu ảnh vào sự cố</string>
+    <string name="note_images_load_failed">Chưa tải được ảnh đính kèm. Thử lại khi kết nối ổn định.</string>
+    <string name="note_images_upload_failed">Chưa xác nhận tải ảnh. Ảnh đang chọn được giữ lại để thử lại.</string>
+    <string name="note_images_delete_failed">Chưa xác nhận xóa ảnh. Tải lại danh sách hoặc thử lại.</string>
+    <string name="note_images_prepare_failed">Chưa đọc được ảnh hoặc ảnh quá lớn. Thử chọn ảnh khác.</string>
+    <string name="note_images_pick_failed">Chưa mở được thư viện ảnh.</string>
+    <string name="note_images_delete">Xóa ảnh</string>
+    <string name="note_images_delete_title">Xóa ảnh đính kèm?</string>
+    <string name="note_images_delete_hint">Ảnh sẽ được xóa khỏi ghi chú của sự cố này.</string>
+    <string name="note_images_read_only">Dev tiếp nhận hoặc quản trị viên có thể thêm và xóa ảnh.</string>
+    <string name="note_images_item">Ảnh %1$d</string>
+    <string name="note_images_close">Đóng ảnh</string>
+    <string name="note_images_zoom_hint">Chụm hai ngón để phóng to · Chạm hai lần để đổi mức zoom</string>
+    <string name="note_images_view_failed">Chưa mở được ảnh. Đóng và thử lại khi kết nối ổn định.</string>
+</resources>

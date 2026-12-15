@@ -45,7 +45,7 @@ public final class ServerSync {
     String current=ServerConfig.prefs(c).getString(cursorKey(batch.scope),null);
     if(!Objects.equals(current,batch.expectedAfter))return 0; // An overlapping manual/background batch already advanced this inbox.
     for(MonitorStore.Alert notice:batch.notifications){
-      if(!batch.silent&&!notice.read&&!NotificationReadQueue.wasViewed(c,batch.scope,notice.incidentId))IncidentNotifications.postAlert(c,notice);
+      if(!batch.silent&&!notice.read&&!NotificationReadQueue.wasViewed(c,batch.scope,notice))IncidentNotifications.postAlert(c,notice);
     }
     LinkedHashSet<String> pending=new LinkedHashSet<>(pendingIds(c,batch.scope));
     for(MonitorStore.Alert notice:batch.notifications)track(pending,notice);
@@ -53,7 +53,7 @@ public final class ServerSync {
       pending.removeAll(batch.requestedPending);
       for(MonitorStore.Alert notice:batch.updates){
         track(pending,notice);
-        if(terminal(notice)&&!notice.read&&!NotificationReadQueue.wasViewed(c,batch.scope,notice.incidentId))IncidentNotifications.postAlert(c,notice);
+        if(terminal(notice)&&!notice.read&&!NotificationReadQueue.wasViewed(c,batch.scope,notice))IncidentNotifications.postAlert(c,notice);
       }
       if(!batch.requestedPending.isEmpty())ServerConfig.prefs(c).edit().putLong("pendingChecked:"+batch.scope,System.currentTimeMillis()).apply();
     }
@@ -68,7 +68,7 @@ public final class ServerSync {
   private static List<String> pendingIds(Context c,String scope){
     List<String> ids=new ArrayList<>();try{JSONArray stored=new JSONArray(ServerConfig.prefs(c).getString("pendingNotifications:"+scope,"[]"));for(int n=0;n<stored.length()&&ids.size()<50;n++){String id=stored.optString(n);if(id.matches("[1-9][0-9]{0,18}"))ids.add(id);}}catch(org.json.JSONException ignored){}return ids;
   }
-  private static boolean terminal(MonitorStore.Alert notice){return "SUCCEEDED".equals(notice.analysisStatus)||"DEAD".equals(notice.analysisStatus)||!notice.severity.equals("UNKNOWN")&&!notice.severity.isEmpty();}
+  private static boolean terminal(MonitorStore.Alert notice){return "REMINDER".equals(notice.notificationType)||"SPIKE".equals(notice.notificationType)||"SUCCEEDED".equals(notice.analysisStatus)||"DEAD".equals(notice.analysisStatus)||!notice.severity.equals("UNKNOWN")&&!notice.severity.isEmpty();}
   private static void track(Set<String> pending,MonitorStore.Alert notice){if(notice.read||terminal(notice))pending.remove(notice.remoteId);else if(notice.remoteId.matches("[1-9][0-9]{0,18}"))pending.add(notice.remoteId);}
   private ServerSync(){}
 }

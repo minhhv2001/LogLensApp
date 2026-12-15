@@ -1,0 +1,5 @@
+<resources>
+    <string name="detail_loading_title">Incident details</string>
+    <string name="detail_loading_message">Loading incident details…</string>
+    <string name="detail_loading_hint">Fetching the original log and latest analysis.</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="incident_recurrence_badge">↻ Recurring error</string>
+    <string name="incident_recurrence_banner">Recurring error · %1$s</string>
+    <string name="incident_recurrence_explanation">This error appeared again after incident #%1$s was resolved.</string>
+    <string name="incident_recurrence_hint">Matched by exception and class/method. Review the previous resolution to verify the cause. Ownership of this new incident is separate.</string>
+    <string name="incident_recurrence_link">View previous resolution #%1$s →</string>
+</resources>

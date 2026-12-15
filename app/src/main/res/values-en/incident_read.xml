@@ -1,0 +1,4 @@
+<resources>
+    <string name="incident_read">Read</string>
+    <string name="incident_unread">Unread</string>
+</resources>

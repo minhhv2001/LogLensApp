@@ -34,7 +34,8 @@
     "notificationChanges": "/notifications/changes",
     "profile": "/developers/me",
     "profileAvatar": "/developers/me/avatar",
-    "developerTop": "/statistics/developers/top"
+    "developerTop": "/statistics/developers/top",
+    "noteImages": "/incidents/{id}/note-images"
   },
   "autoConnect": true
 }

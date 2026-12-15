@@ -17,7 +17,10 @@ public final class MonitorStore {
     public long createdAt, readAt;
     public boolean read;
     public String remoteId = "", remoteBaseUrl = "";
-    public String title="", project="", environment="", codeAuthor="", severity="UNKNOWN", analysisStatus="", recipientId="", accountScope="";
+    public String title="", project="", environment="", codeAuthor="", severity="UNKNOWN", analysisStatus="", previousIncidentId="", recipientId="", accountScope="";
+    public String notificationType="INCIDENT";
+    public long spikeCount,spikeAt;public int spikeWindowSeconds;
+    public String reminderReason="",assignedDeveloper="";public long reminderAt,reminderSince;public boolean reminderActive=true;
     public boolean pendingRead;
   }
   private final SharedPreferences prefs;
@@ -58,7 +61,7 @@ public final class MonitorStore {
         a.recipient = row.getString("recipient"); a.body = row.getString("body");
         a.createdAt = row.getLong("createdAt"); a.read = row.getBoolean("read"); a.readAt=row.optLong("readAt",0);
         a.remoteId = row.optString("remoteId", ""); a.remoteBaseUrl = row.optString("remoteBaseUrl", ""); a.pendingRead = row.optBoolean("pendingRead");
-        a.codeAuthor=row.optString("codeAuthor");a.title=row.optString("title");a.project=row.optString("project");a.environment=row.optString("environment");a.severity=row.optString("severity","UNKNOWN");a.analysisStatus=row.optString("analysisStatus","");a.recipientId=row.optString("recipientId");a.accountScope=row.optString("accountScope"); alerts.add(a);
+        a.codeAuthor=row.optString("codeAuthor");a.title=row.optString("title");a.project=row.optString("project");a.environment=row.optString("environment");a.severity=row.optString("severity","UNKNOWN");a.analysisStatus=row.optString("analysisStatus","");a.previousIncidentId=row.isNull("previousIncidentId")?"":row.optString("previousIncidentId","");a.recipientId=row.optString("recipientId");a.accountScope=row.optString("accountScope");a.notificationType=row.optString("notificationType","INCIDENT");a.spikeCount=row.optLong("spikeCount",0);a.spikeAt=row.optLong("spikeAt",0);a.spikeWindowSeconds=row.optInt("spikeWindowSeconds",0);a.reminderActive=row.optBoolean("reminderActive",true);a.reminderReason=row.optString("reminderReason","");a.reminderAt=row.optLong("reminderAt",0);a.reminderSince=row.optLong("reminderSince",0);a.assignedDeveloper=row.optString("assignedDeveloper",""); alerts.add(a);
       }
       autoAlerts = prefs.getBoolean("auto", true);
       criticalAlerts = prefs.getBoolean("critical", true); highAlerts = prefs.getBoolean("high", true);
@@ -139,7 +142,7 @@ public final class MonitorStore {
     for (Alert a : alerts) if (a.incidentId.equals(i.id) && a.recipient.equals(i.owner) && !a.read) return a;
     Alert a = new Alert(); a.id = "AL-" + Long.toString(System.nanoTime(), 36);
     a.incidentId = i.id; a.recipient = i.owner; a.createdAt = System.currentTimeMillis();
-    a.project=i.project;a.environment=i.environment;a.codeAuthor=i.codeAuthor;a.severity=i.analysis==null?"UNKNOWN":i.analysis.severity;a.analysisStatus=i.analysisStatus;
+    a.previousIncidentId=i.previousIncidentId;a.project=i.project;a.environment=i.environment;a.codeAuthor=i.codeAuthor;a.severity=i.analysis==null?"UNKNOWN":i.analysis.severity;a.analysisStatus=i.analysisStatus;
     a.body = report(i); alerts.add(0, a); save(); return a;
   }
 
@@ -167,7 +170,7 @@ public final class MonitorStore {
     if (loadFailed) throw new IllegalStateException("Local data cannot be read");
     Incident old = incident(received.id);
     if (old != null && old.remoteBaseUrl.equals(received.remoteBaseUrl) && received.updatedAt < old.updatedAt) return false;
-    if (old != null && old.updatedAt == received.updatedAt && old.occurrences == received.occurrences
+    if (old != null && old.statusChangedAt==received.statusChangedAt && old.lastReminderAt==received.lastReminderAt && old.readThroughId.equals(received.readThroughId) && old.latestSpikeAt==received.latestSpikeAt && old.latestSpikeCount==received.latestSpikeCount && old.previousIncidentId.equals(received.previousIncidentId) && old.read == received.read && old.readKnown == received.readKnown && old.readAt == received.readAt && old.readScope.equals(received.readScope) && old.updatedAt == received.updatedAt && old.occurrences == received.occurrences
         && old.status.equals(received.status) && old.owner.equals(received.owner)
         && old.remoteBaseUrl.equals(received.remoteBaseUrl) && (!old.previewOnly || received.previewOnly)) return false;
     boolean occurrence = old == null; // Repeat counts update the existing card without notifying again.
@@ -221,7 +224,7 @@ public final class MonitorStore {
       for (Alert a : alerts) notices.put(new JSONObject().put("id", a.id)
           .put("incidentId", a.incidentId).put("recipient", a.recipient).put("body", a.body)
           .put("createdAt", a.createdAt).put("read", a.read).put("readAt",a.readAt).put("remoteId", a.remoteId).put("remoteBaseUrl", a.remoteBaseUrl).put("pendingRead", a.pendingRead).put("title",a.title).put("project",a.project).put("environment",a.environment)
-          .put("codeAuthor",a.codeAuthor).put("severity",a.severity).put("analysisStatus",a.analysisStatus).put("recipientId",a.recipientId).put("accountScope",a.accountScope));
+          .put("codeAuthor",a.codeAuthor).put("severity",a.severity).put("analysisStatus",a.analysisStatus).put("previousIncidentId",a.previousIncidentId).put("recipientId",a.recipientId).put("accountScope",a.accountScope).put("notificationType",a.notificationType).put("spikeCount",a.spikeCount).put("spikeAt",a.spikeAt).put("spikeWindowSeconds",a.spikeWindowSeconds).put("reminderActive",a.reminderActive).put("reminderReason",a.reminderReason).put("reminderAt",a.reminderAt).put("reminderSince",a.reminderSince).put("assignedDeveloper",a.assignedDeveloper));
       prefs.edit().putString("incidents", rows.toString()).putString("alerts", notices.toString())
           .putBoolean("auto", autoAlerts).putBoolean("critical", criticalAlerts)
           .putBoolean("high", highAlerts).apply();

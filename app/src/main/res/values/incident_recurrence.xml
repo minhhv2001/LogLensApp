@@ -1,0 +1,7 @@
+<resources>
+    <string name="incident_recurrence_badge">↻ Lỗi tái diễn</string>
+    <string name="incident_recurrence_banner">Lỗi tái diễn · %1$s</string>
+    <string name="incident_recurrence_explanation">Lỗi này xuất hiện lại sau sự cố #%1$s đã hoàn thành.</string>
+    <string name="incident_recurrence_hint">Nhận diện theo exception và vị trí class/hàm. Đối chiếu ghi chú lần trước để xác minh nguyên nhân; Dev tiếp nhận sự cố mới độc lập.</string>
+    <string name="incident_recurrence_link">Xem lần xử lý trước #%1$s →</string>
+</resources>

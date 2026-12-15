@@ -70,7 +70,7 @@ final class ProfileDrawer {
     LinearLayout item=row(activity);item.setMinimumHeight(dp(activity,53));item.setPadding(dp(activity,14),dp(activity,9),dp(activity,12),dp(activity,9));feedback(item,selected?SOFT:WHITE,13);
     ImageView icon=new ImageView(activity);icon.setImageResource(resource);icon.setColorFilter(tab==-2?RED:selected?BRAND:MUTED);item.addView(icon,lp(activity,22,22));
     TextView label=text(activity,title,14,color,selected);label.setPadding(dp(activity,14),0,dp(activity,5),0);item.addView(label,new LinearLayout.LayoutParams(0,-2,1));
-    if(badge>0)item.addView(pill(activity,badge>99?"99+":Long.toString(badge),BRAND,SOFT));
+    if(badge>0)item.addView(UnreadBadge.create(activity,badge),lp(activity,-2,-2));
     item.setFocusable(true);item.setContentDescription(title+(badge>0?", "+badge+" thông báo chưa đọc":""));item.setOnClickListener(v->select(action));parent.addView(item);gap(parent,3);
   }
   private Bitmap avatar(String encoded){if(encoded.equals(imageKey))return image;imageKey=encoded;image=null;if(encoded.startsWith("data:image/jpeg;base64,")&&encoded.length()<140000)try{byte[] bytes=android.util.Base64.decode(encoded.substring(encoded.indexOf(',')+1),android.util.Base64.NO_WRAP);image=BitmapFactory.decodeByteArray(bytes,0,bytes.length);}catch(IllegalArgumentException ignored){}return image;}

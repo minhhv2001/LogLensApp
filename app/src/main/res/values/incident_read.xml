@@ -1,0 +1,4 @@
+<resources>
+    <string name="incident_read">Đã đọc</string>
+    <string name="incident_unread">Chưa đọc</string>
+</resources>

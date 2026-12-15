@@ -1,0 +1,8 @@
+<resources>
+    <string name="spike_banner_title">Tăng đột biến · %1$s</string>
+    <string name="spike_badge">↗ Lỗi tăng đột biến</string>
+    <string name="spike_latest">Đợt tăng đột biến gần nhất</string>
+    <string name="spike_minutes">%1$d phút</string>
+    <string name="spike_seconds">%1$d giây</string>
+    <string name="spike_count_window">%1$d lượt trong %2$s</string>
+</resources>
