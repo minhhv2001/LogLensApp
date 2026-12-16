@@ -161,12 +161,7 @@ public final class SettingsActivity extends PreferenceActivity {
         form.addView(button(this, getString(R.string.settings_use_local), false,
                 () -> url.setText(R.string.local_backend_url)));
         gap(form, 18);
-        form.addView(label(this, "CHU KỲ ĐỒNG BỘ (GIÂY)"));
-        gap(form, 6);
-        EditText interval = input(this, "Chu kỳ polling (5–300 giây)", String.valueOf(ServerConfig.pollSeconds(this)),
-                false);
-        interval.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        form.addView(interval);
+        form.addView(muted(this, "Nhận thông báo qua FCM. Dữ liệu cập nhật khi mở màn, có thông báo mới hoặc nhấn làm mới."));
         gap(form, 12);
         form.addView(muted(this, getString(R.string.settings_connection_relogin)));
         ScrollView scroll = new ScrollView(this);
@@ -179,36 +174,22 @@ public final class SettingsActivity extends PreferenceActivity {
                 return;
             }
             final String address;
-            final int seconds;
             try {
                 address = ServerConfig.validateUrl(url.getText().toString());
             } catch (IllegalArgumentException invalid) {
                 url.setError(UiText.text(this, invalid.getMessage()));
                 return;
             }
-            int selected;
-            try {
-                selected = Integer.parseInt(interval.getText().toString());
-            } catch (NumberFormatException invalid) {
-                selected = 0;
-            }
-            if (selected < 5 || selected > 300) {
-                interval.setError(UiText.text(this, "Nhập từ 5 đến 300 giây"));
-                return;
-            }
-            seconds = selected;
             final String token = address.equals(ServerConfig.url(this)) ? ServerConfig.key(this) : "";
             UiBusy.show(dialog.getButton(AlertDialog.BUTTON_POSITIVE), getString(R.string.action_processing));
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
             dialog.setCancelable(false);
             url.setEnabled(false);
-            interval.setEnabled(false);
             new Thread(() -> {
                 Exception error = null;
                 try {
-                    stopService(new Intent(this, ServerSyncService.class));
                     ServerConfig.save(this, address, token);
-                    ServerConfig.prefs(this).edit().putInt("pollSeconds", seconds).putBoolean("serverInbox", true)
+                    ServerConfig.prefs(this).edit().putBoolean("serverInbox", true)
                             .putBoolean("serverProjects", true).putBoolean("running", false).putString("error", "")
                             .putLong("lastSync", 0).apply();
                 } catch (RuntimeException failed) {
@@ -223,7 +204,6 @@ public final class SettingsActivity extends PreferenceActivity {
                     dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);
                     dialog.setCancelable(true);
                     url.setEnabled(true);
-                    interval.setEnabled(true);
                     if (failure != null) {
                         UiToast.makeText(this, R.string.settings_connection_failed, Toast.LENGTH_LONG).show();
                         return;

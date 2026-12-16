@@ -72,7 +72,7 @@ public final class ServerSync {
         try {
             PushSupport.registerIfNeeded(c, api);
         } catch (Exception failure) {
-            batch.registrationWarning = "Chưa đăng ký được FCM; tiếp tục nhận thông báo bằng polling.";
+            batch.registrationWarning = "Chưa đăng ký được FCM; nhấn Đồng bộ ngay hoặc mở lại app để thử lại.";
         }
         return batch;
     }

@@ -17,7 +17,6 @@ public final class ApiSettings {
     public boolean autoConnect = true;
     public int connectTimeoutMs = 6000;
     public int readTimeoutMs = 12000;
-    public int pollSeconds = 5;
     public int pageSize = 100;
     public int maxPages = 50;
     private final Map<String, String> endpoints = new LinkedHashMap<>();
@@ -56,7 +55,6 @@ public final class ApiSettings {
             s.autoConnect = json.optBoolean("autoConnect", true);
             s.connectTimeoutMs = integer(json, "connectTimeoutMs", 1000, 30000);
             s.readTimeoutMs = integer(json, "readTimeoutMs", 1000, 60000);
-            s.pollSeconds = integer(json, "pollSeconds", 5, 300);
             s.pageSize = integer(json, "pageSize", 1, 100);
             s.maxPages = integer(json, "maxPages", 1, 100);
             JSONObject paths = json.getJSONObject("endpoints");

@@ -55,11 +55,6 @@ final class DashboardPanel {
     private boolean backendConnected;
     private int generation;
     private final Handler handler = new Handler(android.os.Looper.getMainLooper());
-    private final Runnable refresh = () -> {
-        if (!closed && visible) {
-            load(true);
-        }
-    };
 
     DashboardPanel(Activity activity, Runnable redraw, Actions actions) {
         this.activity = activity;
@@ -110,12 +105,10 @@ final class DashboardPanel {
     void close() {
         closed = true;
         generation++;
-        handler.removeCallbacks(refresh);
     }
 
     void pause() {
         visible = false;
-        handler.removeCallbacks(refresh);
     }
 
     void resume() {
@@ -143,10 +136,6 @@ final class DashboardPanel {
 
     private void render(LinearLayout parent, boolean statistics) {
         visible = true;
-        if (data != null && !loading) {
-            handler.removeCallbacks(refresh);
-            handler.postDelayed(refresh, 60000);
-        }
         if (!key().equals(attemptedKey)) {
             data = null;
             error = "";
@@ -559,7 +548,6 @@ final class DashboardPanel {
         attemptedKey = "";
         data = null;
         error = "";
-        handler.removeCallbacks(refresh);
         redraw.run();
     }
 
@@ -641,10 +629,6 @@ final class DashboardPanel {
                     receivedAt = System.currentTimeMillis();
                 }
                 redraw.run();
-                handler.removeCallbacks(refresh);
-                if (visible) {
-                    handler.postDelayed(refresh, 60000);
-                }
             });
         }, "loglens-dashboard").start();
         if (force) {

@@ -85,7 +85,7 @@ public final class PushSupport {
                 .putString("pushState", "Push đã tắt trên thiết bị").apply();
         try {
             Class.forName("vn.loglens.app.push.FcmBridge").getMethod("disable", Context.class).invoke(null, c);
-        } catch (Exception ignored) { /* No push SDK in the polling build. */ }
+        } catch (Exception ignored) { /* Firebase is optional in builds without push support. */ }
         if (!id.isEmpty() && base.equals(api.baseUrl())) {
             worker.execute(() -> {
                 try {
@@ -142,12 +142,10 @@ public final class PushSupport {
                 return false;
             }
         }
-        if (!ServerConfig.profile(c).optString("id").equals(data.get("recipientId")) ||
-                (spike || reminder ? NotificationReadQueue.notificationViewed(c, ServerConfig.notificationScope(c), id,
+        if (!ServerConfig.profile(c).optString("id").equals(data.get("recipientId"))) return false;
+        boolean viewed = (spike || reminder ? NotificationReadQueue.notificationViewed(c, ServerConfig.notificationScope(c), id,
                         data.get("notificationId")) : NotificationReadQueue.wasViewed(c,
-                        ServerConfig.notificationScope(c), id))) {
-            return false;
-        }
+                        ServerConfig.notificationScope(c), id));
         // Payload cannot select a URL, token or run a command; only navigate by incident ID.
         String key = ServerConfig.notificationScope(c) + "|" + event;
         List<String> seen = new ArrayList<>(Arrays.asList(p.getString("pushSeen", "").split("\n")));
@@ -158,7 +156,9 @@ public final class PushSupport {
         while (seen.size() > 100) {
             seen.remove(0);
         }
-        p.edit().putString("pushSeen", String.join("\n", seen)).apply();
+        p.edit().putString("pushSeen", String.join("\n", seen)).putLong("pushRevision", System.nanoTime()).apply();
+        // Already-viewed banners stay silent, but open screens still receive the data change.
+        if (viewed) return false;
         if (reminder) {
             MonitorStore.Alert notice = new MonitorStore.Alert();
             notice.notificationType = "REMINDER";

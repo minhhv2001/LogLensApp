@@ -17,6 +17,7 @@ import java.util.concurrent.*;
 import java.util.function.Consumer;
 
 import org.json.JSONObject;
+import org.json.JSONArray;
 
 import static vn.loglens.app.ui.MonitorUi.*;
 
@@ -44,6 +45,8 @@ final class NotificationListPanel {
     private String error = "";
     private long unread;
     private boolean loading;
+    private boolean quietLoading;
+    private String firstPageSignature = "";
     private boolean loaded;
     private boolean attempted;
     private boolean closed;
@@ -81,6 +84,7 @@ final class NotificationListPanel {
 
     private void cancel() {
         generation++;
+        quietLoading = false;
         if (fetchTask != null) {
             fetchTask.cancel(true);
         }
@@ -98,6 +102,7 @@ final class NotificationListPanel {
             rows.clear();
             cursors.clear();
             nextCursor = latestId = error = "";
+            firstPageSignature = "";
             loading = loaded = attempted = markingAll = countKnown = false;
             dirty = false;
         }
@@ -134,13 +139,17 @@ final class NotificationListPanel {
                 }).show();
     }
 
+    private boolean visibleLoading() {
+        return loading && !quietLoading;
+    }
+
     private View refreshIcon() {
         FrameLayout control = new FrameLayout(activity);
         feedback(control, SOFT, 14);
         control.setFocusable(true);
         control.setContentDescription(
-                activity.getString(loading ? R.string.notifications_loading : R.string.notifications_refresh));
-        if (loading) {
+                activity.getString(visibleLoading() ? R.string.notifications_loading : R.string.notifications_refresh));
+        if (visibleLoading()) {
             ProgressBar progress = new ProgressBar(activity);
             progress.setIndeterminateTintList(ColorStateList.valueOf(BRAND));
             control.addView(progress, new FrameLayout.LayoutParams(dp(activity, 21), dp(activity, 21), Gravity.CENTER));
@@ -150,13 +159,13 @@ final class NotificationListPanel {
             icon.setColorFilter(BRAND);
             control.addView(icon, new FrameLayout.LayoutParams(dp(activity, 23), dp(activity, 23), Gravity.CENTER));
         }
-        control.setEnabled(!loading && !markingAll);
+        control.setEnabled(!visibleLoading() && !markingAll);
         control.setOnClickListener(v -> load(true));
         return control;
     }
 
     private View markAllIcon() {
-        boolean enabled = countKnown && unread > 0 && !latestId.isEmpty() && !loading && !markingAll &&
+        boolean enabled = countKnown && unread > 0 && !latestId.isEmpty() && !visibleLoading() && !markingAll &&
                 ServerConfig.configured(activity);
         FrameLayout control = new FrameLayout(activity);
         feedback(control, 0, 12);
@@ -250,6 +259,34 @@ final class NotificationListPanel {
     }
 
     private void load(boolean refresh) {
+        load(refresh, false);
+    }
+
+    void refreshQuietly() {
+        if (closed || target == null || loading || markingAll) {
+            return;
+        }
+        load(true, loaded);
+    }
+
+    private String signature(ServerClient.NotificationPage page) {
+        JSONArray items = new JSONArray();
+        for (MonitorStore.Alert notice : page.notifications) {
+            items.put(new JSONArray().put(notice.remoteId).put(notice.incidentId).put(notice.title)
+                    .put(notice.body).put(notice.project).put(notice.environment).put(notice.recipient)
+                    .put(notice.createdAt).put(notice.read).put(notice.readAt).put(notice.notificationType)
+                    .put(notice.reminderActive).put(notice.severity).put(notice.analysisStatus)
+                    .put(notice.codeAuthor).put(notice.spikeCount).put(notice.spikeAt));
+        }
+        return new JSONArray().put(page.unreadCount).put(page.nextCursor.isEmpty())
+                .put(page.latestId.isEmpty()).put(items).toString();
+    }
+
+    private void load(boolean refresh, boolean quiet) {
+        if (!quiet && quietLoading) {
+            cancel();
+            loading = false;
+        }
         if (closed || target == null || !ServerConfig.configured(activity) ||
                 (!refresh && (loading || nextCursor.isEmpty()))) {
             return;
@@ -259,14 +296,18 @@ final class NotificationListPanel {
         final ServerClient client = api;
         final String cursor = refresh ? "" : nextCursor;
         final Map<String, String> filters = filters();
-        if (refresh) {
+        if (refresh && !quiet) {
             nextCursor = "";
             cursors.clear();
         }
         loading = attempted = true;
+        quietLoading = quiet;
+        final boolean invalidated = dirty;
         dirty = false;
-        error = "";
-        draw();
+        if (!quiet) {
+            error = "";
+            draw();
+        }
         fetchTask = executor.submit(() -> {
             try {
                 ServerClient.NotificationPage page = client.notificationPage(filters, cursor);
@@ -275,6 +316,7 @@ final class NotificationListPanel {
                         return;
                     }
                     loading = false;
+                    quietLoading = false;
                     Set<String> ids = new HashSet<>();
                     if (!refresh) {
                         for (MonitorStore.Alert a : rows) {
@@ -288,13 +330,24 @@ final class NotificationListPanel {
                             return;
                         }
                     }
-                    if (!page.nextCursor.isEmpty() && cursors.contains(page.nextCursor)) {
+                    if (!refresh && !page.nextCursor.isEmpty() && cursors.contains(page.nextCursor)) {
                         error = "API lặp trang thông báo. Thử làm mới.";
                         draw();
                         return;
                     }
+                    String updatedSignature = refresh ? signature(page) : "";
+                    if (quiet && !invalidated && !dirty && error.isEmpty() && updatedSignature.equals(firstPageSignature)) {
+                        latestId = page.latestId;
+                        if (!countKnown || unread != page.unreadCount) {
+                            setUnread(page.unreadCount);
+                        }
+                        return;
+                    }
+                    error = "";
                     if (refresh) {
                         rows.clear();
+                        cursors.clear();
+                        firstPageSignature = updatedSignature;
                     }
                     rows.addAll(page.notifications);
                     nextCursor = page.nextCursor;
@@ -315,8 +368,13 @@ final class NotificationListPanel {
                         return;
                     }
                     loading = false;
-                    error = message(failure);
-                    draw();
+                    quietLoading = false;
+                    String updatedError = message(failure);
+                    boolean changed = !updatedError.equals(error);
+                    error = updatedError;
+                    if (!quiet || changed) {
+                        draw();
+                    }
                 });
             }
         });
@@ -357,8 +415,12 @@ final class NotificationListPanel {
     }
 
     private void readAll() {
-        if (markingAll || latestId.isEmpty() || loading) {
+        if (markingAll || latestId.isEmpty() || (loading && !quietLoading)) {
             return;
+        }
+        if (quietLoading) {
+            cancel();
+            loading = false;
         }
         final ServerClient client = api;
         final String upTo = latestId;
@@ -477,7 +539,7 @@ final class NotificationListPanel {
                     "Thông báo " + notice.remoteId + ", " + notice.title + ", " + (read ? "đã xem" : "chưa xem"));
             addCard(target, item);
         }
-        if (loaded && rows.isEmpty() && !loading && error.isEmpty()) {
+        if (loaded && rows.isEmpty() && !visibleLoading() && error.isEmpty()) {
             LinearLayout empty = card(activity);
             empty.addView(text(activity, "Chưa có thông báo", 17, INK, true));
             gap(empty, 8);
@@ -489,13 +551,13 @@ final class NotificationListPanel {
             LinearLayout pagination = row(activity);
             pagination.setGravity(Gravity.CENTER);
             TextView more = compactAction(activity.getString(R.string.notifications_load_more), () -> load(false));
-            more.setEnabled(!loading && !markingAll);
-            if (loading) {
+            more.setEnabled(!visibleLoading() && !markingAll);
+            if (visibleLoading()) {
                 UiBusy.show(more, activity.getString(R.string.notifications_loading));
             }
             pagination.addView(more, lp(activity, -2, -2));
             target.addView(pagination, lp(activity, -1, -2));
-        } else if (loaded && !rows.isEmpty() && !loading && error.isEmpty()) {
+        } else if (loaded && !rows.isEmpty() && !visibleLoading() && error.isEmpty()) {
             target.addView(muted(activity, "Đã hiển thị hết kết quả theo bộ lọc."));
         }
     }

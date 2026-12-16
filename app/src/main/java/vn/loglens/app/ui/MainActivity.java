@@ -38,7 +38,6 @@ import vn.loglens.app.monitor.PushSupport;
 import vn.loglens.app.monitor.ServerClient;
 import vn.loglens.app.monitor.ServerConfig;
 import vn.loglens.app.monitor.ServerSync;
-import vn.loglens.app.monitor.ServerSyncService;
 
 /**
  * Native Android client for LogLens.
@@ -92,25 +91,23 @@ public final class MainActivity extends PreferenceActivity {
     private String projectFilter = "Tất cả";
     private long listWindow;
     private boolean inboxSyncing;
+    private boolean hasStarted;
+    private TextView serverSyncStatus;
     private String displayedAccountScope;
     private final android.os.Handler inboxHandler = new android.os.Handler(android.os.Looper.getMainLooper());
-    private final Runnable inboxTick = new Runnable() {
-        @Override
-        public void run() {
-            if (!activityVisible || isDestroyed()) {
-                return;
-            }
-            if (!ServerConfig.hasSession(MainActivity.this)) {
-                showLogin();
-                return;
-            }
-            if (!ServerConfig.active(MainActivity.this)) {
-                refreshInboxQuietly();
-            }
-            inboxHandler.postDelayed(this, Math.max(15, ServerConfig.pollSeconds(MainActivity.this)) * 1000L);
-        }
+    private final Runnable remoteRefresh = () -> {
+        if (!activityVisible || isDestroyed() || !ServerConfig.hasSession(this)) return;
+        invalidateRemoteData();
+        if (detailId == null && loadingDetailId == null) renderBody();
+        refreshInboxQuietly();
     };
     private final SharedPreferences.OnSharedPreferenceChangeListener syncListener = (preferences, key) -> {
+        if ("pushRevision".equals(key)) {
+            // A burst of FCM events results in one refresh of the visible screen.
+            inboxHandler.removeCallbacks(remoteRefresh);
+            inboxHandler.postDelayed(remoteRefresh, 1000);
+            return;
+        }
         if ("lastSync".equals(key) || "error".equals(key) || "pushState".equals(key) || "authRevision".equals(key) ||
                 "developerProfile".equals(key)) {
             runOnUiThread(() -> {
@@ -155,13 +152,24 @@ public final class MainActivity extends PreferenceActivity {
                 buildNav();
                 if (tab == 3 && detailId == null) {
                     if ("lastSync".equals(key)) {
-                        notificationList.invalidate();
+                        notificationList.refreshQuietly();
+                        updateServerSyncStatus();
+                    } else {
+                        renderBody();
                     }
-                    renderBody();
                 }
             });
         }
     };
+
+    private void invalidateRemoteData() {
+        dashboard.invalidate();
+        statistics.invalidate();
+        incidentList.invalidate();
+        notificationList.invalidate();
+        if (developerTop != null) developerTop.invalidate();
+        if (profilePanel != null) profilePanel.invalidate();
+    }
 
     private void refreshInboxQuietly() {
         if (inboxSyncing || !activityVisible || !ServerConfig.hasSession(this)) {
@@ -183,7 +191,7 @@ public final class MainActivity extends PreferenceActivity {
                     inboxSyncing = false;
                     if (!isDestroyed() && ServerConfig.hasSession(this)) {
                         ServerConfig.prefs(this).edit().putString("error",
-                                        failure instanceof ServerClient.ApiException ? failure.getMessage() : "Chưa cập nhật được hộp thư; sẽ tự thử lại.")
+                                        failure instanceof ServerClient.ApiException ? failure.getMessage() : "Chưa cập nhật được hộp thư; mở lại màn hoặc nhấn làm mới để thử lại.")
                                 .apply();
                     }
                 });
@@ -387,13 +395,14 @@ public final class MainActivity extends PreferenceActivity {
         }
         activityVisible = true;
         ServerConfig.prefs(this).registerOnSharedPreferenceChangeListener(syncListener);
-        inboxHandler.removeCallbacks(inboxTick);
-        inboxHandler.post(inboxTick);
+        if (hasStarted) invalidateRemoteData();
+        hasStarted = true;
+        refreshInboxQuietly();
     }
 
     @Override
     protected void onDestroy() {
-        inboxHandler.removeCallbacks(inboxTick);
+        inboxHandler.removeCallbacks(remoteRefresh);
         detailRequestVersion++;
         if (statistics != null) {
             statistics.close();
@@ -422,7 +431,7 @@ public final class MainActivity extends PreferenceActivity {
     @Override
     protected void onStop() {
         activityVisible = false;
-        inboxHandler.removeCallbacks(inboxTick);
+        inboxHandler.removeCallbacks(remoteRefresh);
         if (statistics != null) {
             statistics.pause();
         }
@@ -686,6 +695,12 @@ public final class MainActivity extends PreferenceActivity {
         tab = next;
         detailId = null;
         rawExpanded = false;
+        // Fetch once when entering a tab; no recurring network timer is needed.
+        if (next == 0) dashboard.invalidate();
+        if (next == 1) incidentList.invalidate();
+        if (next == 3) notificationList.invalidate();
+        if (next == 4) statistics.invalidate();
+        if (next == 6 && developerTop != null) developerTop.invalidate();
         render();
         scroll.scrollTo(0, 0);
         if (next != 1 && incidentList != null) {
@@ -858,6 +873,7 @@ public final class MainActivity extends PreferenceActivity {
     }
 
     private void renderBody() {
+        serverSyncStatus = null;
         if (noteImagesPanel != null && (detailId == null || loadingDetailId != null)) {
             noteImagesPanel.pause();
         }
@@ -1446,28 +1462,17 @@ public final class MainActivity extends PreferenceActivity {
         LinearLayout c = card(this);
         c.addView(pill(this, "EXCEPTION → SERVER → CHẨN ĐOÁN → NOTI", BRAND, SOFT));
         gap(c, 12);
-        c.addView(text(this, ServerConfig.active(this) ? "Đang nhận cảnh báo server" : "Kết nối luồng tự động", 18, INK,
-                true));
+        c.addView(text(this, "Nhận cảnh báo qua Firebase", 18, INK, true));
         gap(c, 8);
         c.addView(muted(this, ServerConfig.url(this)));
-        String error = ServerConfig.prefs(this).getString("error", "");
-        long last = ServerConfig.prefs(this).getLong("lastSync", 0);
         gap(c, 6);
-        c.addView(muted(this, !error.isEmpty() ?
-                "Chưa đồng bộ: " + error : last == 0 ? "Chưa đồng bộ server" : "Đồng bộ gần nhất: " + date(last)));
+        serverSyncStatus = muted(this, "");
+        c.addView(serverSyncStatus);
+        updateServerSyncStatus();
         gap(c, 12);
         c.addView(button(this, "Kiểm tra kết nối API", false, this::checkApi));
         gap(c, 9);
-        c.addView(button(this, ServerConfig.active(this) ? "Dừng nhận noti tự động" : "Bật nhận noti tự động", true,
-                () -> {
-                    if (ServerConfig.active(this)) {
-                        stopService(new Intent(this, ServerSyncService.class));
-                        ServerConfig.prefs(this).edit().putBoolean("running", false).apply();
-                        render();
-                    } else {
-                        startMonitoring();
-                    }
-                }));
+        c.addView(muted(this, "Nhận thông báo qua FCM; không quét server liên tục khi app chạy nền."));
         gap(c, 9);
         c.addView(button(this, "Đồng bộ ngay", false, this::syncOnce));
         gap(c, 12);
@@ -1497,6 +1502,16 @@ public final class MainActivity extends PreferenceActivity {
                     renderBody();
                 }));
         addCard(content, c);
+    }
+
+    private void updateServerSyncStatus() {
+        if (serverSyncStatus == null) {
+            return;
+        }
+        String error = ServerConfig.prefs(this).getString("error", "");
+        long last = ServerConfig.prefs(this).getLong("lastSync", 0);
+        serverSyncStatus.setText(UiText.text(this, !error.isEmpty() ? "Chưa đồng bộ: " + error
+                : last == 0 ? "Chưa đồng bộ server" : "Đồng bộ gần nhất: " + date(last)));
     }
 
     private void checkApi() {
@@ -1538,46 +1553,9 @@ public final class MainActivity extends PreferenceActivity {
         startActivity(new Intent(this, SettingsActivity.class));
     }
 
-    private void startMonitoring() {
-        if (!ServerConfig.hasSession(this)) {
-            accounts.show();
-            return;
-        }
-        IncidentNotifications.channels(this);
-        if (Build.VERSION.SDK_INT >= 33 &&
-                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 55);
-            return;
-        }
-        if (!IncidentNotifications.systemAllowed(this)) {
-            new UiDialog(this).setTitle("Cho phép thông báo LogLensApp")
-                    .setMessage("Bật quyền thông báo và kênh Chẩn đoán lỗi mới để nhận noti.")
-                    .setNegativeButton("Để sau", null).setPositiveButton("Mở cài đặt", (d, w) -> startActivity(
-                            new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,
-                                    getPackageName()))).show();
-            return;
-        }
-        ServerConfig.prefs(this).edit().putBoolean("running", true).putLong("lastTick", System.currentTimeMillis())
-                .apply();
-        try {
-            startForegroundService(new Intent(this, ServerSyncService.class));
-            render();
-        } catch (RuntimeException error) {
-            ServerConfig.prefs(this).edit().putBoolean("running", false).apply();
-            toast("Chưa bật được phiên nhận. Mở app và thử lại.");
-        }
-    }
-
     @Override
     public void onRequestPermissionsResult(int request, String[] permissions, int[] grants) {
         super.onRequestPermissionsResult(request, permissions, grants);
-        if (request == 55) {
-            if (grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED) {
-                startMonitoring();
-            } else {
-                toast("Chưa có quyền hiện noti. Vẫn có thể dùng Đồng bộ ngay để xem sự cố trong app.");
-            }
-        }
         if (request == 56 && grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED) {
             PushSupport.enable(this);
             renderBody();

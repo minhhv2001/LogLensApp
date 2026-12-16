@@ -50,11 +50,6 @@ final class StatisticsPanel {
     private boolean closed;
     private boolean expandedTypes;
     private Future<?> task;
-    private final Runnable refresh = () -> {
-        if (visible && !closed && !loading) {
-            load();
-        }
-    };
 
     StatisticsPanel(Activity activity, Actions actions) {
         this.activity = activity;
@@ -86,13 +81,11 @@ final class StatisticsPanel {
             task.cancel(true);
         }
         task = null;
-        handler.removeCallbacks(refresh);
     }
 
     void pause() {
         visible = false;
         target = null;
-        handler.removeCallbacks(refresh);
         if (loading) {
             cancel();
             loading = false;
@@ -127,9 +120,6 @@ final class StatisticsPanel {
         draw();
         if (!attempted && ServerConfig.configured(activity)) {
             load();
-        } else if (data != null && !loading) {
-            handler.removeCallbacks(refresh);
-            handler.postDelayed(refresh, Math.max(0, 60000 - (System.currentTimeMillis() - receivedAt)));
         }
     }
 
@@ -168,7 +158,6 @@ final class StatisticsPanel {
                     receivedAt = System.currentTimeMillis();
                     loading = false;
                     draw();
-                    handler.postDelayed(refresh, 60000);
                 });
             } catch (Exception failure) {
                 handler.post(() -> {

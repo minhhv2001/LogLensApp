@@ -29,7 +29,6 @@ public final class ServerConfig {
             // An unrelated invalid setting is left for the user to correct.
         }
         if (oldHost) {
-            c.stopService(new android.content.Intent(c, ServerSyncService.class));
             save(c, ApiSettings.load(c).baseUrl, "");
             prefs(c).edit().putBoolean("running", false).putLong("lastSync", 0).putString("error", "").apply();
             c.getSystemService(android.app.NotificationManager.class).cancelAll();
@@ -80,9 +79,6 @@ public final class ServerConfig {
         return "demo-dev-key".equals(key) ? "" : key;
     }
 
-    public static int pollSeconds(Context c) {
-        return prefs(c).getInt("pollSeconds", ApiSettings.load(c).pollSeconds);
-    }
 
     public static boolean inbox(Context c) {
         return true;
@@ -142,11 +138,6 @@ public final class ServerConfig {
         return true;
     }
 
-    public static boolean active(Context c) {
-        return prefs(c).getBoolean("running", false)
-                && System.currentTimeMillis() - prefs(c).getLong("lastTick", 0) <
-                Math.max(30000, (pollSeconds(c) + 20L) * 1000);
-    }
 
     public static String validateUrl(String value) {
         URI uri = URI.create(value.trim());
@@ -189,7 +180,6 @@ public final class ServerConfig {
         }
         String previous = profile(c).optString("id", "");
         if (!previous.isEmpty() && !previous.equals(developer.getString("id"))) {
-            c.stopService(new android.content.Intent(c, ServerSyncService.class));
             c.getSystemService(android.app.NotificationManager.class).cancelAll();
             prefs(c).edit().remove("registeredToken").remove("registeredBase").remove("pushSeen")
                     .putBoolean("running", false).apply();
@@ -220,13 +210,11 @@ public final class ServerConfig {
                 prefs(c).getLong("authExpiresAt", 0) == 0) {
             return;
         }
-        c.stopService(new android.content.Intent(c, ServerSyncService.class));
         prefs(c).edit().putLong("authExpiresAt", 0).putBoolean("running", false)
                 .putLong("authRevision", System.nanoTime()).apply();
     }
 
     public static synchronized void clearSession(Context c) {
-        c.stopService(new android.content.Intent(c, ServerSyncService.class));
         prefs(c).edit().remove("key").remove("developerProfile").remove("authExpiresAt").putBoolean("running", false)
                 .putBoolean("pushEnabled", false).remove("registeredToken").putLong("authRevision", System.nanoTime())
                 .apply();
