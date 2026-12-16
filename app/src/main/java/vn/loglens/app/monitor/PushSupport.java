@@ -24,12 +24,13 @@ public final class PushSupport {
     }
 
     public static void resume(Context c) {
-        if (ServerConfig.prefs(c).getBoolean("pushEnabled", false)) {
+        if (ServerConfig.hasSession(c) && available()) {
             enable(c);
         }
     }
 
     public static void enable(Context c) {
+        if (!ServerConfig.hasSession(c)) return;
         try {
             Class<?> bridge = Class.forName("vn.loglens.app.push.FcmBridge");
             bridge.getMethod("enable", Context.class).invoke(null, c.getApplicationContext());
@@ -44,8 +45,13 @@ public final class PushSupport {
         if (!ServerConfig.prefs(c).getBoolean("pushEnabled", false)) {
             return;
         }
-        ServerConfig.prefs(c).edit().putString("pushToken", token).remove("registeredToken")
-                .putString("pushState", "Đã có token; đang đăng ký với backend").apply();
+        android.content.SharedPreferences p = ServerConfig.prefs(c);
+        android.content.SharedPreferences.Editor editor = p.edit().putString("pushToken", token);
+        if (!token.equals(p.getString("pushToken", ""))) editor.remove("registeredToken");
+        if (!token.equals(p.getString("registeredToken", "")) ||
+                !ServerConfig.url(c).equals(p.getString("registeredBase", "")))
+            editor.putString("pushState", "Đang kết nối nhận thông báo…");
+        editor.apply();
         worker.execute(() -> {
             try {
                 registerIfNeeded(c, new ServerClient(c));
@@ -73,27 +79,6 @@ public final class PushSupport {
         if (p.getBoolean("pushEnabled", false) && api.isCurrent(c) && token.equals(p.getString("pushToken", ""))) {
             p.edit().putString("registeredToken", token).putString("registeredBase", api.baseUrl())
                     .putString("pushState", "Đã đăng ký thiết bị với backend; chờ thông báo FCM").apply();
-        }
-    }
-
-    public static void disable(Context c) {
-        android.content.SharedPreferences p = ServerConfig.prefs(c);
-        String id = p.getString("installationId", "");
-        String base = p.getString("registeredBase", "");
-        ServerClient api = new ServerClient(c);
-        p.edit().putBoolean("pushEnabled", false).remove("registeredToken")
-                .putString("pushState", "Push đã tắt trên thiết bị").apply();
-        try {
-            Class.forName("vn.loglens.app.push.FcmBridge").getMethod("disable", Context.class).invoke(null, c);
-        } catch (Exception ignored) { /* Firebase is optional in builds without push support. */ }
-        if (!id.isEmpty() && base.equals(api.baseUrl())) {
-            worker.execute(() -> {
-                try {
-                    api.removeDevice(id);
-                } catch (Exception error) {
-                    state(c, "Push đã tắt cục bộ; backend chưa xác nhận hủy thiết bị, cần gọi DELETE /devices/{id}");
-                }
-            });
         }
     }
 

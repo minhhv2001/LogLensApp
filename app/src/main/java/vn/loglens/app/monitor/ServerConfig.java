@@ -242,7 +242,7 @@ public final class ServerConfig {
         }
         if (changed) {
             prefs(c).edit().remove("projectsCache").remove("projectsFetchedAt").putBoolean("pushEnabled", false)
-                    .putString("pushState", "Cấu hình server đã đổi; bật lại push để đăng ký với server mới").apply();
+                    .putString("pushState", "Server đã đổi; thông báo sẽ tự kết nối sau khi đăng nhập").apply();
         }
         if (!key(c).equals(key.trim()) || changed) {
             prefs(c).edit().remove("registeredToken").remove("developerProfile").remove("authExpiresAt").apply();

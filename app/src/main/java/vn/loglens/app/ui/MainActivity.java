@@ -395,6 +395,7 @@ public final class MainActivity extends PreferenceActivity {
         }
         activityVisible = true;
         ServerConfig.prefs(this).registerOnSharedPreferenceChangeListener(syncListener);
+        PushSupport.resume(this);
         if (hasStarted) invalidateRemoteData();
         hasStarted = true;
         refreshInboxQuietly();
@@ -473,6 +474,12 @@ public final class MainActivity extends PreferenceActivity {
         if (content != null) {
             store = new MonitorStore(this);
             render();
+        }
+        if (vn.loglens.app.AppPreferences.notifications(this) && Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+                !ServerConfig.prefs(this).getBoolean("notificationPermissionAsked", false)) {
+            ServerConfig.prefs(this).edit().putBoolean("notificationPermissionAsked", true).apply();
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 56);
         }
     }
 
@@ -1462,7 +1469,7 @@ public final class MainActivity extends PreferenceActivity {
         LinearLayout c = card(this);
         c.addView(pill(this, "EXCEPTION → SERVER → CHẨN ĐOÁN → NOTI", BRAND, SOFT));
         gap(c, 12);
-        c.addView(text(this, "Nhận cảnh báo qua Firebase", 18, INK, true));
+        c.addView(text(this, "Kết nối thông báo", 18, INK, true));
         gap(c, 8);
         c.addView(muted(this, ServerConfig.url(this)));
         gap(c, 6);
@@ -1472,35 +1479,12 @@ public final class MainActivity extends PreferenceActivity {
         gap(c, 12);
         c.addView(button(this, "Kiểm tra kết nối API", false, this::checkApi));
         gap(c, 9);
-        c.addView(muted(this, "Nhận thông báo qua FCM; không quét server liên tục khi app chạy nền."));
+        c.addView(muted(this, "Thông báo tự kết nối sau khi đăng nhập. Bật hoặc tắt Nhận thông báo trong Cài đặt."));
         gap(c, 9);
         c.addView(button(this, "Đồng bộ ngay", false, this::syncOnce));
         gap(c, 12);
-        c.addView(text(this, "Push Firebase (FCM)", 15, INK, true));
-        gap(c, 6);
         c.addView(muted(this, ServerConfig.prefs(this).getString("pushState",
-                PushSupport.available() ? "Đã có SDK; chờ cấu hình Firebase và backend đăng ký thiết bị" : "Bản app này chưa có Firebase; cần cài bản đã cấu hình để nhận push.")));
-        gap(c, 9);
-        c.addView(button(this,
-                ServerConfig.prefs(this).getBoolean("pushEnabled", false) ? "Tắt push FCM" : "Bật / đăng ký push FCM",
-                false, () -> {
-                    if (ServerConfig.prefs(this).getBoolean("pushEnabled", false)) {
-                        PushSupport.disable(this);
-                    } else if (!IncidentNotifications.systemAllowed(this)) {
-                        if (Build.VERSION.SDK_INT >= 33 &&
-                                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
-                                        PackageManager.PERMISSION_GRANTED) {
-                            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 56);
-                        } else {
-                            startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(
-                                    Settings.EXTRA_APP_PACKAGE, getPackageName()));
-                        }
-                        return;
-                    } else {
-                        PushSupport.enable(this);
-                    }
-                    renderBody();
-                }));
+                PushSupport.available() ? "Thông báo đang tự kết nối" : "Bản app này chưa hỗ trợ nhận thông báo tự động.")));
         addCard(content, c);
     }
 

@@ -26,17 +26,11 @@ public final class FcmBridge {
                     .setApiKey(j.getString("apiKey")).setGcmSenderId(j.getString("senderId"))
                     .setProjectId(j.getString("projectId")).build());
         }
-        ServerConfig.prefs(c).edit().putBoolean("pushEnabled", true).putString("pushState", "Đang lấy token FCM…")
-                .apply();
+        ServerConfig.prefs(c).edit().putBoolean("pushEnabled", true).apply();
         FirebaseMessaging.getInstance().setAutoInitEnabled(true);
         FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token -> PushSupport.token(c, token))
                 .addOnFailureListener(error -> PushSupport.state(c,
                         "Chưa lấy được token FCM; kiểm tra Firebase và Google Play services"));
     }
 
-    public static void disable(Context c) {
-        if (!FirebaseApp.getApps(c).isEmpty()) {
-            FirebaseMessaging.getInstance().setAutoInitEnabled(false);
-        }
-    }
 }
